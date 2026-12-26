@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "checks": [
+    {
+      "kind": "chart",
+      "file": "dispatch.pptx",
+      "slide": 1,
+      "series": 1,
+      "source": "ledger.csv",
+      "key": "Site",
+      "column": "Units"
+    }
+  ]
+}

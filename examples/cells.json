@@ -1,0 +1,5 @@
+{"checks":[
+  {"kind":"cell","file":"totals.xlsx","cell":"Dispatch!B2","type":"number",
+   "expect":{"source":"ledger.csv","column":"Units","where":{"Site":"North"}}},
+  {"kind":"cell","file":"totals.xlsx","cell":"Dispatch!B5","type":"formula","expect":"=SUM(B2:B4)"}
+]}

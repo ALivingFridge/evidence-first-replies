@@ -1,0 +1,27 @@
+# Keep private files outside this checkout.
+.env*
+*.pem
+*.key
+*.log
+private/
+runs/
+receipts/
+*.html
+*.docx
+*.xlsx
+*.pptx
+*.zip
+!examples/dispatch.pptx
+!examples/template.docx
+!examples/letter.docx
+!examples/totals.xlsx
+!examples/packet.zip
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv*/
+.pytest_cache/
+.coverage
+dist/
+build/
+*.egg-info/

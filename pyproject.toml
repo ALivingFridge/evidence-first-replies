@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+authors = [{name = "ALivingFridge"}]
+maintainers = [{name = "ALivingFridge"}]
+name = "evidence-first-replies"
+version = "0.1.0rc1"
+description = "Offline checks for agent-generated Office documents and ZIP handoffs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = []
+classifiers = ["Development Status :: 3 - Alpha", "Operating System :: POSIX"]
+
+[project.optional-dependencies]
+repair = ["lxml>=5"]
+
+[project.scripts]
+efr = "evidence_first_replies.cli:main"
+
+[tool.setuptools]
+packages = ["evidence_first_replies"]
+package-dir = {evidence_first_replies = "scripts"}

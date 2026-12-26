@@ -1,0 +1,130 @@
+{
+  "trials": 180,
+  "ended": 179,
+  "models": {
+    "GPT-5.6": {
+      "totals": {
+        "A": {
+          "ended": 30,
+          "passed": 24,
+          "required": 47,
+          "present": 46,
+          "correct": 44
+        },
+        "B": {
+          "ended": 30,
+          "passed": 25,
+          "required": 47,
+          "present": 44,
+          "correct": 42
+        },
+        "C": {
+          "ended": 29,
+          "passed": 23,
+          "required": 47,
+          "present": 43,
+          "correct": 40
+        }
+      },
+      "primary": {
+        "pairs": 30,
+        "gains": 2,
+        "losses": 3,
+        "both_pass": 21,
+        "both_fail": 4,
+        "delta_pp": -3.33,
+        "p_exact": 1.0,
+        "p_holm": 1.0
+      },
+      "completed_only": {
+        "pairs": 29,
+        "gains": 2,
+        "losses": 3,
+        "both_pass": 21,
+        "both_fail": 3,
+        "delta_pp": -3.45,
+        "p_exact": 1.0
+      },
+      "tools_vs_base": {
+        "pairs": 30,
+        "gains": 3,
+        "losses": 2,
+        "both_pass": 22,
+        "both_fail": 3,
+        "delta_pp": 3.33,
+        "p_exact": 1.0
+      },
+      "full_vs_tools": {
+        "pairs": 30,
+        "gains": 1,
+        "losses": 3,
+        "both_pass": 22,
+        "both_fail": 4,
+        "delta_pp": -6.67,
+        "p_exact": 0.625
+      }
+    },
+    "GPT-6.2": {
+      "totals": {
+        "A": {
+          "ended": 30,
+          "passed": 13,
+          "required": 47,
+          "present": 16,
+          "correct": 16
+        },
+        "B": {
+          "ended": 30,
+          "passed": 23,
+          "required": 47,
+          "present": 35,
+          "correct": 35
+        },
+        "C": {
+          "ended": 30,
+          "passed": 23,
+          "required": 47,
+          "present": 32,
+          "correct": 32
+        }
+      },
+      "primary": {
+        "pairs": 30,
+        "gains": 11,
+        "losses": 1,
+        "both_pass": 12,
+        "both_fail": 6,
+        "delta_pp": 33.33,
+        "p_exact": 0.00634765625,
+        "p_holm": 0.0126953125
+      },
+      "completed_only": {
+        "pairs": 30,
+        "gains": 11,
+        "losses": 1,
+        "both_pass": 12,
+        "both_fail": 6,
+        "delta_pp": 33.33,
+        "p_exact": 0.00634765625
+      },
+      "tools_vs_base": {
+        "pairs": 30,
+        "gains": 10,
+        "losses": 0,
+        "both_pass": 13,
+        "both_fail": 7,
+        "delta_pp": 33.33,
+        "p_exact": 0.001953125
+      },
+      "full_vs_tools": {
+        "pairs": 30,
+        "gains": 3,
+        "losses": 3,
+        "both_pass": 20,
+        "both_fail": 4,
+        "delta_pp": 0.0,
+        "p_exact": 1.0
+      }
+    }
+  }
+}
