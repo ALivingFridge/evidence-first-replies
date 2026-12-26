@@ -1,101 +1,73 @@
 # Evidence-First Replies
 
-**Author and maintainer · ALivingFridge**
+**The slide says 19. So does its embedded spreadsheet. The ledger says 16.**
 
-I developed the Skill and verification tools, ran the 180 trials and analyzed their paired outcomes.
+`efr` compares saved Office files and ZIP deliveries with the records you specify. It reads the stored values offline. You can run it without an Office installation, a model or an account.
 
-[简体中文](README.zh-CN.md) · [Check recipes](references/checks.md) · [Agent Skill](SKILL.md) · [180-trial study](research/README.md)
+[简体中文](README.zh-CN.md) · [30-second demo](docs/assets/efr-demo.mp4) · [CLI guide](docs/cli.md) · [Codex Skill](docs/agent.md) · [Study](research/README.md)
 
-Check an AI agent’s saved files against the records it was supposed to use.
-Run the verifier offline from a terminal, or give the [Skill](SKILL.md) to a
-file-capable agent. Read-only checks use the Python standard library.
+## Try it
 
-## A chart can agree with its workbook and still be wrong
-
-The example [PowerPoint](examples/dispatch.pptx) contains three sites.
-The [dispatch ledger](examples/ledger.csv) is the source of truth.
-The verifier reads the saved chart cache and the workbook embedded in the slide.
-
-| Site | Chart cache | Embedded cell | CSV ledger | Result |
-| --- | ---: | ---: | ---: | --- |
-| North | 18 | **12** | 18 | Workbook differs |
-| South | 24 | 24 | 24 | Match |
-| West | **19** | **19** | 16 | Both differ from the ledger |
-
-## Try it in one command
-
-From the repository root on macOS or Linux, use Python 3.10 or newer.
-No account, model, Office installation or package download is needed.
+From this checkout on macOS or Linux with Python 3.10 or later, run
 
 ```sh
-python3 -IB scripts/cli.py check examples/check.json --root examples --json
+python3 -IB scripts/cli.py demo
 ```
 
-Expect **exit 1** for the two planted discrepancies. In a chart item,
-`actual` lists the cached value first and the embedded value second.
-`expect` comes from the CSV. The summary should contain
+Already installed? Run `efr demo` in any directory. The command reads the [presentation](examples/dispatch.pptx), [CSV](examples/ledger.csv) and [check plan](examples/check.json) bundled with the package. It leaves the inputs untouched. Add `--html review.html` to save the report below.
 
-```json
-{"match": 1, "mismatch": 2, "unknown": 0}
-```
+![Demo result. North has a stale workbook value of 12 instead of 18. Both West values say 19 instead of 16. South matches.](docs/assets/report.png)
 
-For a passing example, run
-`python3 -IB scripts/cli.py check examples/cells.json --root examples`.
-This checks an Excel constant against the ledger and a formula against its
-declared expression. It exits 0.
+[English HTML report](docs/assets/report.html) · [中文 HTML 报告](docs/assets/report.zh-CN.html) · Open either downloaded file locally.
 
-## What you can check
+**Why does the demo exit 0?** It checks that the two planted discrepancies were found. Running the regular verifier on those same files exits **1**. The original result remains `mismatch` in both cases.
 
-| Command | Question | Example |
-| --- | --- | --- |
-| `chart` | Do editable PowerPoint points and embedded cells agree with a CSV? | [Chart plan](examples/check.json) |
-| `form` | Did the saved Word or PowerPoint file fill the intended template fields? | [Word header](examples/README.md#word) |
-| `copies` | Does a ZIP or folder contain the approved originals byte for byte? | [Manifest](examples/sources.csv) |
-| `check` | Do specified paragraphs, cells, tables, file lists and receipts meet the plan? | [Plan reference](references/checks.md) |
-| `probe` | Which stored text, parts and relationships can be inspected? | [Structural inspection](examples/README.md#probe) |
+## Install the command
 
-A structurally valid file can fail a content check. A pass applies only to
-the declared checks. Rendering, formula recalculation, legal review and external
-submission require separate evidence. Human-readable diagnostics currently
-include Chinese. JSON status keys are in English.
-
-## Install the CLI or use the Skill
-
-For a persistent command, install from your local copy in a virtual environment.
-Installation may fetch build dependencies. The wheel contains the CLI and
-checking modules. Keep this checkout for examples, the Skill and research files.
+From the project root, in a new virtual environment
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-efr --help
-efr check examples/cells.json --root examples
+efr --version
+efr demo --html review.html
 ```
 
-For agent use, follow [Skill setup](docs/agent.md). To create and recheck a
-corrected copy, see [optional repair](examples/README.md#repair). The tools
-never initiate a model call. A host agent may have its own data policy.
+A source install may fetch build tools. For an offline installation use the [local wheel instructions](docs/cli.md#install-from-a-wheel). Read-only checks need no third-party runtime packages.
 
-## Research
+## Check your own files
 
-In a [paired course experiment](research/README.md), 30 tasks were run once
-per condition for each of two model configurations. The table counts tasks
-that passed all required checks.
+Suppose you have `report.pptx` and `ledger.csv` in the same folder. The CSV has a unique `Site` column and a numeric `Units` column. Check the first chart series on slide 1 by running this in that folder.
 
-| Recorded configuration | Baseline | Tools + usage guide | Full Skill |
-| --- | ---: | ---: | ---: |
-| GPT-5.6 Luna Medium | 24/30 | 25/30 | 23/30 |
-| GPT-6.2 Astra High | 13/30 | 23/30 | 23/30 |
+```sh
+efr chart report.pptx ledger.csv Site Units --slide 1 --html report.html
+```
 
-For the second configuration, the two tool-enabled conditions tied overall
-but passed different tasks. The first showed no consistent gain. These results
-describe one frozen v3.2 batch. Recompute the counts from [trial rows](research/trials.csv)
-with `python3 -IB research/recount.py`.
+For multiple charts, aggregation, duplicate labels and file layout, see [check recipes](references/checks.md). Choose the source, period, units and matching key yourself.
 
-## Development
+| Command | What it checks |
+| --- | --- |
+| `chart` | Saved PowerPoint chart values and embedded cells against a CSV |
+| `form` | Word or PowerPoint paragraphs against a template and field values |
+| `copies` | Files in a directory or ZIP against a manifest of originals |
+| `check` | A plan of targeted checks for text, cells, tables, charts, receipts and more |
+| `probe` | Package structure, stored content and internal conflicts, without an external ledger |
 
-Run `python3 -IB -m unittest discover -s tests -v`. Three repair tests need
-the optional lxml dependency. See [contributing](CONTRIBUTING.md),
-[privacy and limitations](SECURITY.md), [scope and credits](docs/origin.md),
-[release history](CHANGELOG.md) and the [MIT license](LICENSE).
+Use `--text` for a readable result, `--json` for all rows, or `--lang zh` for Chinese summaries. The default for regular checks is a text summary in a terminal and compact JSON in a pipe. Use `--html FILE --redact` for an aggregate-only report. **Terminal output and JSON remain private.** [Output and exit codes](docs/cli.md#exit-codes)
+
+## Optional repair
+
+Install with `python -m pip install '.[repair]'` for the optional lxml dependency. Run `efr demo --write-new fixed.pptx --html repair.html` to try a repair on the sample. The original stays unchanged. The verifier reads the saved copy back and reports its outcome separately as `recheck`. It refuses existing output paths. [More examples](examples/README.md)
+
+A successful check covers only the specified evidence. Review layout, formula recalculation and submission separately. Read the [privacy guide](SECURITY.md) before working with personal documents.
+
+## Research and maintenance
+
+In one [180-trial study](research/README.md), each of two model configurations attempted the same 30 tasks in three conditions. With the full Skill, the number of passing tasks went from 13 to 23 for one configuration and from 24 to 23 for the other. The study predates this CLI and does not estimate an effect of the current release. Recount the published rows with `python3 -IB research/recount.py`.
+
+[Contribute a synthetic case](CONTRIBUTING.md) · [Release history](CHANGELOG.md) · [Source and scope](docs/origin.md) · [MIT](LICENSE)
+
+**Author and maintainer · ALivingFridge**
+
+I developed the Skill and verification tools, ran the 180 trials and analyzed their paired outcomes.

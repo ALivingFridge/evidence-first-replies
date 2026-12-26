@@ -1,87 +1,77 @@
 # Evidence-First Replies
 
-**作者与维护者 · ALivingFridge**
+**PPT 图表写着 19，内嵌 Excel 也写着 19，但原始台账是 16。**
 
-我开发了 Skill 与交付核验工具，独立运行了 180 场实验并完成配对分析。
+`efr` 读取保存后的文件，按照你指定的台账、模板或清单核对内容。只读核验可以离线完成，无须安装 Office、登录账号或调用模型。
 
-[English](README.md) · [示例命令](examples/README.md) · [接入 Agent](docs/agent.md) · [实验与复算](research/README.md)
+[English](README.md) · [30 秒演示](docs/assets/efr-demo.mp4) · [命令行指南](docs/cli.md) · [接入 Codex](docs/agent.md) · [实验记录](research/README.md)
 
-用原始台账、模板或文件清单核对 AI 助手实际交出的文件。可以在终端独立运行，也可以作为 Skill 交给有文件访问能力的 Agent 使用。只读检查使用 Python 标准库。
+## 先试一次
 
-## 图表和底表一致，为什么还会出错？
-
-打开示例 [PowerPoint](examples/dispatch.pptx)，三个站点的发货量看起来都很正常。把图表缓存、内嵌工作簿和 [原始台账](examples/ledger.csv) 放在一起，就能发现两种错误。
-
-| 站点 | 图表缓存 | 内嵌工作簿 | 原始台账 | 核验结果 |
-| --- | ---: | ---: | ---: | --- |
-| North | 18 | **12** | 18 | 图上对了，底表仍是旧值 |
-| South | 24 | 24 | 24 | 三处一致 |
-| West | **19** | **19** | 16 | 图和底表一致，但都与台账不符 |
-
-## 一条命令复现
-
-在 macOS 或 Linux 上使用 Python 3.10 及以上版本。从仓库根目录运行，无需模型、账号、Office 或其他 Python 包。
+在 macOS 或 Linux 上使用 Python 3.10 及以上版本，从源码根目录运行
 
 ```sh
-python3 -IB scripts/cli.py check examples/check.json --root examples --json
+python3 -IB scripts/cli.py demo --lang zh
 ```
 
-预期退出码为 **1**，表示找到了两处预设的差异。图表输出的 `actual` 依次列出缓存与底表，`expect` 来自 CSV。汇总如下。
+如果已经安装命令行工具，在任意目录运行 `efr demo --lang zh` 即可。演示实际读取包内的[演示文稿](examples/dispatch.pptx)、[台账](examples/ledger.csv)和[清单](examples/check.json)。默认不写文件。需要保存报告时，加上 `--html review.html`。
 
-```json
-{"match": 1, "mismatch": 2, "unknown": 0}
-```
+![North 的底表写成了 12，West 的图表和底表都写成了 19。红圈标出与台账不符的三个数值。](docs/assets/report.zh-CN.png)
 
-再试一份正确的文件。下面的命令核对 Excel 中的发货量和公式文本，预期退出码为 0。
+[打开中文离线报告](docs/assets/report.zh-CN.html) · [English report](docs/assets/report.html) · 从 GitHub 下载后用浏览器打开。
 
-```sh
-python3 -IB scripts/cli.py check examples/cells.json --root examples
-```
+**为什么找到了差异，演示仍然成功？** 演示的目标是检出预先放入的两处差异，检出后退出码为 `0`。正式核验同一份文件时，发现差异返回 `1`。两种模式下，原件的 JSON 状态都保留为 `mismatch`。
 
-## 可以检查什么
+## 安装命令行工具
 
-| 命令 | 用途 | 对照材料 |
-| --- | --- | --- |
-| `chart` | 按分类核对 PPT 原生图表和内嵌工作簿 | [CSV 台账](examples/ledger.csv) |
-| `form` | 核对 Word、PPT 模板中的替换字段 | [页眉示例](examples/README.md#word) |
-| `copies` | 对照原件逐字节核验 ZIP 或目录，可检查多交和漏交 | [文件清单](examples/sources.csv) |
-| `check` | 组合检查段落、表格、单元格、文件和回执 | [计划格式](references/checks.md) |
-| `probe` | 读取文件结构、存储的文本和内部关联 | [结构探查](examples/README.md#probe) |
-
-计划里的输入路径相对于 `--root`。计划文件本身、HTML 和修复副本的路径相对于当前工作目录。请先核实来源、期间、单位和对应关系。检查通过只覆盖明示项目，无法证明实际渲染、公式重算、事实真实性或外部提交成功。
-
-## 可选安装
-
-直接运行源码即可体验全部只读功能。想长期使用 `efr` 命令，可在仓库根目录安装，安装过程可能需要联网取得构建依赖。
+从源码根目录新建一个独立环境。
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-efr --help
-efr check examples/cells.json --root examples
+efr --version
+efr demo --lang zh --html review.html
 ```
 
-[另存修复示例](examples/README.md#repair)需要 lxml。只有明确指定 `--write-new` 才会尝试另存副本。请保留原件。读取结果时，顶层状态描述原件，`recheck` 描述另存副本。JSON 可能包含原文，`--redact` 只对 HTML 生效。
+从源码安装可能下载构建工具。已拿到 wheel 时，可按[本地安装说明](docs/cli.md#install-from-a-wheel)离线安装。只读核验无第三方运行依赖。
 
-[Agent 接入说明](docs/agent.md)列出了独立 Skill 所需的文件。工具自身不联网，宿主 Agent 对文件的处理取决于自身配置。
+## 核对自己的文件
 
-## 同一批任务，工具和规则分别带来什么变化？
-
-历史 v3.2 课程实验中，两套模型配置各做 30 道题，每题分别使用三种条件。下表按整题是否通过验收计数。
-
-| 记录的配置 | 原模型 | 工具和用法 | 完整 Skill |
-| --- | ---: | ---: | ---: |
-| GPT-5.6 Luna Medium | 24/30 | 25/30 | 23/30 |
-| GPT-6.2 Astra High | 13/30 | 23/30 | 23/30 |
-
-第二套配置加上完整规则后，相对仅给工具和用法新增通过 3 题，也退步 3 题。第一套配置未表现出稳定提升。共计 180 场，其中 179 场正常结束，1 场超时计入失败。详见[方法、配对结果和限制](research/README.md)。
+假设同一个文件夹有 `report.pptx` 和 `ledger.csv`，台账中 `Site` 是唯一分类，`Units` 是数值。在该文件夹里运行下面这条命令，核对第一页的第一个图表系列。
 
 ```sh
-python3 -IB research/recount.py
-python3 -IB -m unittest discover -s tests -v
+efr chart report.pptx ledger.csv Site Units --slide 1 --lang zh --html report.html
 ```
 
-第一条从[脱敏逐场记录](research/trials.csv)复算统计量。第二条运行软件测试，未安装 lxml 时会跳过 3 项修复测试。
+请先确认口径、单位、期间和分类对应关系。同页有多张图、台账分类重复或要汇总多行时，请查看[核验方法](references/checks.md)。
 
-[参与贡献](CONTRIBUTING.md) · [隐私与使用边界](SECURITY.md) · [版本和来源](docs/origin.md) · [MIT 许可](LICENSE)
+| 命令 | 用途 |
+| --- | --- |
+| `chart` | 将 PPT 图表缓存、内嵌工作簿与 CSV 台账逐项对照 |
+| `form` | 按模板和字段值核对 Word 或 PPT 段落 |
+| `copies` | 对照清单检查目录或 ZIP 内的副本 |
+| `check` | 按 JSON 清单核对文字、单元格、表格、图表、回执等 |
+| `probe` | 检查文件结构、已存储内容和内部冲突，不核对外部台账 |
+
+交互终端默认显示简明结果。普通命令重定向后仍输出精简 JSON。使用 `--text` 强制显示摘要，`--json` 包含所有一致项。使用 `--html FILE --redact` 只在 HTML 中保留汇总。**终端输出及 JSON 不会脱敏。** 详见[退出码](docs/cli.md#exit-codes)。
+
+## 可选修复
+
+在激活的虚拟环境中从源码目录执行 `python -m pip install '.[repair]'` 安装 lxml。用内置示例试一次。
+
+```sh
+efr demo --lang zh --write-new fixed.pptx --html repair.html
+```
+
+只有指定 `--write-new` 才尝试另存。工具拒绝覆盖已有输出，原文件保持不变。写入后会重新读取副本，单独记录 `recheck`。请继续检查实际版式、公式重算和提交状态。[其他示例](examples/README.md) · [隐私边界](SECURITY.md)
+
+## 研究与维护
+
+[180 次历史实验](research/README.md)涉及两套模型配置和三种条件，每个条件分别完成相同的 30 道题。使用完整 Skill 后，一套配置的整题通过数由 13 增至 23，另一套由 24 降至 23。实验早于当前 CLI，无法据此判断本次软件更新的效果。运行 `python3 -IB research/recount.py` 可复算公开数据。
+
+[贡献合成样例](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [版本与出处](docs/origin.md) · [MIT 许可](LICENSE)
+
+**作者与维护者 · ALivingFridge**
+
+我开发了 Skill 与核验工具，独立运行了 180 场实验并完成配对分析。

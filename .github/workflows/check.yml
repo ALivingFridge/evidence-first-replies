@@ -30,3 +30,11 @@ jobs:
           efr --version
           efr check examples/cells.json --root examples
           python -IB -m unittest discover -s tests -v
+      - name: Verify the installed demo outside the checkout
+        run: |
+          cd "$RUNNER_TEMP"
+          efr demo --json > demo.json
+          python -c 'import json; r=json.load(open("demo.json")); assert r["demo"]["verified"] and r["counts"] == {"match":1, "mismatch":2, "unknown":0}'
+          efr demo --html sample.html
+          efr demo --lang zh --write-new corrected.pptx --html correction.html
+          test -s sample.html && test -s corrected.pptx && test -s correction.html

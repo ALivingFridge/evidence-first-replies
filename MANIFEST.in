@@ -1,0 +1,12 @@
+include LICENSE README.md README.zh-CN.md SKILL.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
+include scripts/receipt.css
+include examples/README.md examples/dispatch.pptx examples/check.json examples/ledger.csv
+include examples/letter.docx examples/template.docx examples/totals.xlsx examples/packet.zip
+include examples/cells.json examples/fields.json examples/sources.csv
+include references/checks.md
+include research/README.md research/recount.py research/trials.csv research/summary.json
+include docs/agent.md docs/origin.md docs/cli.md docs/release-notes.md docs/package.md
+include docs/assets/report.png docs/assets/report.zh-CN.png
+include docs/assets/report.html docs/assets/report.zh-CN.html docs/assets/efr-demo.mp4
+recursive-include tests *.py
+global-exclude *.pyc .DS_Store

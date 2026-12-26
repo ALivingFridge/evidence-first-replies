@@ -6,13 +6,13 @@ build-backend = "setuptools.build_meta"
 authors = [{name = "ALivingFridge"}]
 maintainers = [{name = "ALivingFridge"}]
 name = "evidence-first-replies"
-version = "0.1.0rc1"
+version = "0.1.0"
 description = "Offline checks for agent-generated Office documents and ZIP handoffs"
-readme = "README.md"
+readme = "docs/package.md"
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = []
-classifiers = ["Development Status :: 3 - Alpha", "Operating System :: POSIX"]
+classifiers = ["Operating System :: POSIX"]
 
 [project.optional-dependencies]
 repair = ["lxml>=5"]
@@ -21,5 +21,15 @@ repair = ["lxml>=5"]
 efr = "evidence_first_replies.cli:main"
 
 [tool.setuptools]
-packages = ["evidence_first_replies"]
-package-dir = {evidence_first_replies = "scripts"}
+include-package-data = false
+packages = ["evidence_first_replies", "evidence_first_replies.samples"]
+package-dir = {evidence_first_replies = "scripts", "evidence_first_replies.samples" = "examples"}
+
+[tool.setuptools.package-data]
+evidence_first_replies = ["receipt.css"]
+"evidence_first_replies.samples" = ["check.json", "dispatch.pptx", "ledger.csv"]
+
+[project.urls]
+Homepage = "https://github.com/ALivingFridge/evidence-first-replies"
+Issues = "https://github.com/ALivingFridge/evidence-first-replies/issues"
+Changelog = "https://github.com/ALivingFridge/evidence-first-replies/blob/main/CHANGELOG.md"

@@ -6,7 +6,7 @@ unsupported layout. Describe the authoritative source and the field to check.
 A failed extraction should stay visible as an unknown result.
 
 From the repository root run `python3 -IB -m unittest discover -s tests -v`.
-Three repair tests require lxml. Run them in a virtual environment with
+Four repair tests require lxml. Run them in a virtual environment with
 `python3 -m pip install '.[repair]'`. Check both the source CLI and the
 installed command. Submit one behavior change per pull request, with a test
 that covers the failure and the corresponding valid input.

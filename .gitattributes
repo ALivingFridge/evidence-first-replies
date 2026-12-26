@@ -3,3 +3,6 @@
 *.docx binary
 *.xlsx binary
 *.zip binary
+
+*.png binary
+*.mp4 binary

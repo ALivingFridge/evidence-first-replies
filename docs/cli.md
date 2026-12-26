@@ -1,0 +1,74 @@
+# Using the verifier · 命令行指南
+
+The supported environment is Python 3.10 or later on macOS or Linux. No model, account or Office suite is needed. Source examples below assume the project root. Run `efr COMMAND --help` for the exact flags.
+
+## Install from a wheel
+
+Put the wheel in an empty directory and open a terminal there. This uses the local file without contacting a package index.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --no-index ./evidence_first_replies-0.1.0-py3-none-any.whl
+efr --version
+efr demo
+efr demo --lang zh --html review.zh-CN.html
+```
+
+在 wheel 所在的目录运行上面的命令。激活同一个虚拟环境后可在任意目录使用 `efr`。演示需要的三个文件已随 wheel 打包，无需另下示例。需要退出虚拟环境时运行 `deactivate`。
+
+For optional Office repair, use a compatible local lxml installation or, with network access, install the extra from the directory containing the wheel.
+
+```sh
+python -m pip install './evidence_first_replies-0.1.0-py3-none-any.whl[repair]'
+efr demo --write-new checked.pptx --html checked.html
+```
+
+The second command requests a new copy explicitly. The top-level JSON result still describes the original. Look at `recheck` for the separate copy. If a write or recheck fails, inspect any file left behind before doing anything with it.
+
+## Without installing
+
+From the project root, substitute `python3 -IB scripts/cli.py` for `efr`. You can also run `python -m pip install .` inside a dedicated environment for a persistent command. A source install may download build dependencies. Install `'.[repair]'` instead for lxml support.
+
+## Commands and results
+
+| Command | Purpose |
+| --- | --- |
+| `efr demo` | Read and verify the fixed sample. No files are written by default. |
+| `efr demo --html demo.html` | Do the same and save a standalone report. |
+| `efr check examples/check.json --root examples --text` | Run a regular check on the same files. Two discrepancies produce exit 1. |
+| `efr check examples/cells.json --root examples --json` | Compare the stored number and formula text. Both checks match. |
+| `efr chart dispatch.pptx ledger.csv Site Units --slide 1 --root examples` | Check the first series on slide 1, using Site as the category. |
+| `efr form letter.docx template.docx fields.json --root examples` | Check mapped fields, including the header. |
+| `efr copies packet.zip sources.csv --exact --root examples` | Require an exact inventory and byte matches. |
+| `efr probe examples/dispatch.pptx` | Inspect structure and internal chart evidence. This does not consult the CSV. |
+
+The demo checks the input hashes, the categories' values, and the expected outcome. Its JSON includes `demo.verified`. An altered sample is an error. Copy the fixtures and use a regular command to explore changes.
+
+- `--text` keeps a short, readable display even when redirecting output. Ordinary terminal checks default to text. Long values and large lists may be shortened for display. Set `NO_COLOR=1` for plain text.
+- `--json` includes matching rows and full values. Piped regular checks retain compact JSON without matching rows by default. A piped probe retains its structural JSON. `demo` defaults to text even in a pipe.
+- `--lang en` is the default. `--lang zh` or `--lang zh-CN` selects Chinese summaries. Status keys, filenames, evidence values and technical tokens stay intact. Low-level engine scripts keep their original output.
+- `--html fresh.html` writes a new offline report. `--redact` reduces **only the HTML** to aggregate results. Even full HTML reports never load external scripts, images or fonts. Inspect your documents and local output before sharing.
+- `--root` is the directory containing the plan's inputs. The plan path, probe paths, report and copy paths are relative to the current directory unless absolute. Output parents must already exist. Use new names, no symlink parents or `..`.
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | All requested checks matched, a saved copy passed recheck, or the demo reproduced its expected discrepancies. Probe reports a readable structure. |
+| 1 | At least one discrepancy in a regular check, or a structural failure in a probe. |
+| 2 | Evidence missing or ambiguous, invalid arguments, or an invalid demo. |
+| 3 | A requested HTML report could not be saved after an otherwise successful check. A probe reports 3 whenever its receipt fails. |
+| 4 | A requested copy could not be saved or verified. |
+
+A mismatch takes priority over an unknown. A copy failure takes priority over both. For normal checks, inspect `html_issue` even on exit 1, 2 or 4. A structural probe uses `receipt` for HTML status. The JSON output can contain sensitive text.
+
+## 实际核验时如何判断结果
+
+- 演示会校验合成样例和预设答案。正常核验请使用 `check`、`chart`、`form` 或 `copies`。请勿把演示成功当成自己的文档已经通过。
+- 退出码 0 表示通过或演示符合预期，1 表示发现差异，2 表示证据不足或请求无效，3 表示报告保存失败，4 表示副本写入或复查失败。部分检查既有差异又有待核项，请同时看数量。
+- `probe` 查看内部结构，一份 PPT 可以结构完整却与原始台账不符。要逐项核对数据，请另用 `chart` 或 `check`。
+- `--lang zh` 用于中文摘要。`--text` 强制简明显示。脚本读取完整结果时请显式使用 `--json`，以状态字段和退出码为准。
+- `--html` 参数指定新文件。`--redact` 只限制 HTML 内容，终端、JSON 和修复副本不脱敏。输出路径不要经过软链接或上级目录，请不要把含隐私的输入放入代码仓库。
+
+See [synthetic examples](../examples/README.md), [check plans](../references/checks.md) and [security notes](../SECURITY.md).

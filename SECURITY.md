@@ -20,3 +20,8 @@ Avoid editing signed or legally sensitive documents.
 Use the repository's private vulnerability reporting option if enabled.
 Otherwise request a private contact channel without disclosing sensitive
 details. Do not attach private files to public issues.
+
+The installed demo uses three bundled synthetic files. Its data are pinned to
+the release. A real check should use independent input records. Use a new HTML
+path without symlink parents. Redaction only controls the HTML report, never
+terminal output, machine-readable output or the contents of a saved copy.
