@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0rc1 · Local release candidate
+## 0.1.0rc1 · Public source preview
 
 - Package the v3.2 agent instructions and seven Python modules with a common
   CLI for checking plans, Office files and handoffs.
