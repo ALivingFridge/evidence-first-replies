@@ -1,14 +1,16 @@
 # Scope and credits
 
 Evidence-First Replies grew out of an agent coursework project. The public
-package uses a separate version series. **0.1.0** identifies the CLI and its distribution.
+package uses a separate version series. **0.1.1** identifies this CLI and its distribution.
 **v3.2** identifies the historical Skill and study.
 
 The original Skill instructions, check recipes and seven Python modules were
 compared byte for byte with the v3.2 candidate. The CLI dispatcher, packaging,
 synthetic examples, public tests, documentation and statistical recount were
 prepared later with AI assistance. Version 0.1.0 adds an offline demo,
-localized output, report styling and further tests around these same modules. The CLI does not require an AI service.
+localized output, report styling and further tests around these same modules.
+Version 0.1.1 updates the archive reader, its Office callers and the coverage
+reports. The historical study still describes the earlier Skill. The CLI does not require an AI service.
 The Office examples were built with python-pptx, python-docx and openpyxl.
 Optional corrected copies use lxml. No model weights or proprietary services
 are included.

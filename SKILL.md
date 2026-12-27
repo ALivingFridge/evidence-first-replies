@@ -50,6 +50,8 @@ With a ledger, template or list of originals, use `quick.py chart`, `form` or `c
 For mixed checks, derive a small plan independently from the request and source records.
 See `references/checks.md` for `delivery.py`, exact locations and optional `--write-new` repairs.
 Match period, category and units. Inspect actual values even when two files agree.
+For ZIP deliveries, report members whose contents were only listed, unsupported
+or unreadable. Use a separate copy check to establish byte identity.
 Reopen the final bytes independently. Check gaps, rendering and recalculation as needed.
 
 ## Optional evidence receipt

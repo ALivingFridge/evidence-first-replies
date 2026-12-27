@@ -35,7 +35,7 @@ class ReleaseCLI(unittest.TestCase):
         return run.stdout
 
     def test_version_and_help(self):
-        self.assertEqual(self.invoke("--version").strip(), "efr 0.1.0")
+        self.assertEqual(self.invoke("--version").strip(), "efr 0.1.1")
         self.assertIn("efr demo", self.invoke("--help"))
         for cmd in ("check", "chart", "probe", "copies", "demo", "form"):
             for lang in ("en", "zh"):

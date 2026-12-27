@@ -77,7 +77,7 @@ def line(root,it):
 
 def rewrite(raw,name,items):
     if name.lower().endswith('.xlsx'):return workbook(raw,items)
-    with CheckedZip(raw,nested=True) as z:
+    with CheckedZip(raw,office_kind=name.lower().rsplit('.',1)[-1]) as z:
         roots={};books=defaultdict(list)
         for it in items:
             part=it['part']

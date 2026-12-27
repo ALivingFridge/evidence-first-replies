@@ -32,6 +32,7 @@ p,footer,.detail,.note,.hashes,code,h2,th,td,pre{overflow-wrap:anywhere}
 .totals{min-width:166px;margin-left:auto;flex:none}
 .totals div{gap:2em;padding:4px 0}
 .totals div+div{border-top:1px solid var(--line)}
+.totals .scope-name{color:var(--muted)}
 .totals dt{font-size:14px;font-weight:560}
 dd{margin:0}
 .totals dd{font:600 17px/1.3 var(--mono)}
@@ -80,6 +81,23 @@ footer code{white-space:nowrap;font-size:12px}
 .probe{padding:13px 0}
 .probe p{margin:5px 0}
 .probe details{margin-top:15px}
+.probe .rollup{color:var(--muted);font-size:14px;margin:7px 0 14px}
+.members{font-size:14px}
+.members th,.members td,.members th:first-child,.members th:last-child,
+.members thead th:nth-child(n+2){text-align:left;padding:10px 8px;width:auto}
+.members th:first-child{padding-left:0;width:42%}
+.members thead th:nth-child(2){width:22%}
+.members td:nth-child(2){font-weight:600}
+.members .structure_read{color:var(--green)}
+.members .listed_only,.members .not_supported{color:var(--ochre)}
+.members code{font-size:13px;white-space:pre-wrap}
+@media(max-width:640px){
+  .members,.members tbody{display:block}
+  .members thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  .members tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:5px 10px;padding:12px 0}
+  .members td,.members tbody th:first-child{width:auto;padding:0}
+  .members tbody th{grid-column:1/-1}
+}
 .wide{overflow-x:auto;margin:12px 0 18px}
 .pairs{min-width:560px}
 .pairs caption{text-align:left;padding:9px 0;font-weight:600}
@@ -109,6 +127,11 @@ pre{white-space:pre-wrap;font-size:13px}
   .totals dt{font-size:12px}
   .totals dd{font-size:15px}
   .totals div+div{border:none}
+  .totals .scope-name{flex-basis:100%;justify-content:flex-end}
+  .pairs{min-width:0}
+  .pairs td,.pairs th,.pairs th:first-child{width:auto;padding:9px 3px;font-size:12px}
+  .pairs .verdict{display:inline;overflow-wrap:anywhere}
+  .pairs .verdict i{margin-right:4px}
   .pair{padding:12px 0;gap:8px;grid-template-columns:1fr 1fr}
   .pair code{font-size:12px}
   .pair>div{padding:0}
@@ -152,5 +175,5 @@ pre{white-space:pre-wrap;font-size:13px}
 </style></head><body><main>
 <header><div class="brand"><svg viewBox="0 0 38 34" width="38" height="34" aria-hidden="true"><path d="M1 3h23v28H1z M7 10h10M7 16h8M7 22h10" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M15 16l7 7L36 6" fill="none" stroke="var(--red)" stroke-width="3.8"/></svg><strong>Evidence-First Replies</strong></div>
 <div class="mode">演示报告</div></header><div class="overview"><div><h1>发现 2 项差异</h1><p>3 个分类中有 2 个与台账不符，红圈标出了 3 个错误数值。</p></div><dl class="totals"><div class="match"><dt>一致</dt><dd>1</dd></div><div class="mismatch"><dt>不符</dt><dd>2</dd></div><div class="unknown"><dt>待核</dt><dd>0</dd></div></dl></div><section class="group"><div class="pair"><div><small>核验文件</small><code>dispatch.pptx</code></div><div><small>核对依据</small><code>ledger.csv</code></div></div><table class="chart"><caption class="sr">图表核对</caption><thead><tr><th scope="col">分类</th><th scope="col">图表</th><th scope="col">内嵌表</th><th scope="col">台账</th><th scope="col">结论</th></tr></thead><tbody><tr><th scope="row">North<code>Sheet1!B2</code></th><td class="num">18</td><td class="num"><span class="marked"><svg aria-hidden="true" class="circle" viewBox="0 0 65 37" preserveAspectRatio="none"><path d="M51 5C37-1 8 3 4 17c-5 16 23 20 41 16C60 30 69 16 56 9 45 3 34 4 25 6" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>12</span></td><td class="num source">18</td><td class="finding"><span class="verdict mismatch"><i aria-hidden="true">×</i>内嵌表不符</span></td></tr><tr><th scope="row">South<code>Sheet1!B3</code></th><td class="num">24</td><td class="num">24</td><td class="num source">24</td><td class="finding"><span class="verdict match"><i aria-hidden="true">✓</i>一致</span></td></tr><tr><th scope="row">West<code>Sheet1!B4</code></th><td class="num"><span class="marked"><svg aria-hidden="true" class="circle" viewBox="0 0 65 37" preserveAspectRatio="none"><path d="M51 5C37-1 8 3 4 17c-5 16 23 20 41 16C60 30 69 16 56 9 45 3 34 4 25 6" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>19</span></td><td class="num"><span class="marked"><svg aria-hidden="true" class="circle" viewBox="0 0 65 37" preserveAspectRatio="none"><path d="M51 5C37-1 8 3 4 17c-5 16 23 20 41 16C60 30 69 16 56 9 45 3 34 4 25 6" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>19</span></td><td class="num source">16</td><td class="finding"><span class="verdict mismatch"><i aria-hidden="true">×</i>两处均不符</span></td></tr></tbody></table><p class="legend"><span class="key" aria-hidden="true"><svg aria-hidden="true" class="circle" viewBox="0 0 65 37" preserveAspectRatio="none"><path d="M51 5C37-1 8 3 4 17c-5 16 23 20 41 16C60 30 69 16 56 9 45 3 34 4 25 6" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg></span>圈出的数字与台账不一致。图表数值取自文件保存的缓存。</p><details><summary>图表位置</summary><code>ppt/charts/chart1.xml</code></details></section><details class="hashes"><summary>文件指纹 · SHA-256</summary><dl><dt>dispatch.pptx</dt><dd><code>1a376f07a4fee4ef6c68e91476784ba577a1e0e37808ce98617653a35266539e</code></dd><dt>ledger.csv</dt><dd><code>5aad6c6db9feaf8ff916526eded0f4830030cb6e251b116ad6f2902787d7f31d</code></dd><dt>核验清单 · SHA-256</dt><dd><code>83557352341c5aafc8aaab0ee50c2713d41d0e180d310f20bca8df242e788f95</code></dd></dl></details>
-<footer><span>仅按明示清单核验。不推断其他要求、公式重算结果、实际渲染或外部提交。</span><code>EFR 0.1.0</code></footer>
+<footer><span>仅按明示清单核验。不推断其他要求、公式重算结果、实际渲染或外部提交。</span><code>EFR 0.1.1</code></footer>
 </main></body></html>

@@ -5,10 +5,10 @@ import json
 import os
 
 if __package__:
-    from .messages import VERSION, status
+    from .messages import VERSION, status, MEMBER_LABELS, coverage_text, member_reason, probe_reason
     from .terminal import visible, chart_point, difference, probe_stats, probe_files
 else:
-    from messages import VERSION, status
+    from messages import VERSION, status, MEMBER_LABELS, coverage_text, member_reason, probe_reason
     from terminal import visible, chart_point, difference, probe_stats, probe_files
 
 
@@ -249,6 +249,27 @@ class Receipt:
                                      f"发现项 {n} 个 · 待核 {g} 个 · 未收录记录 {missing} 条") + "</p>")
         return "".join(out)
 
+    def archive(self, node):
+        counts = node["coverage"]
+        summary = f'<p class="rollup">{h(coverage_text(counts, self.lang))}</p>'
+        if not node["members"]:
+            return summary
+        columns = self.t(("File", "Inspection", "Scope"), ("压缩包内文件", "检查状态", "说明"))
+        header = "".join(f'<th scope="col">{title}</th>' for title in columns)
+        rows = []
+        for member in node["members"]:
+            key = member["outcome"]
+            label = MEMBER_LABELS[key][self.zh]
+            reason = member_reason(member, self.lang)
+            if key == "structure_read" and member["office"].get("chart_checks"):
+                count, conflicts, unresolved = probe_stats(member["office"])
+                reason = self.t(f"Chart values paired: {count} · Conflicts: {conflicts} · Unverified: {unresolved}",
+                                f"图表配对 {count} 个 · 冲突 {conflicts} 个 · 待核 {unresolved} 个")
+            rows.append(f'<tr><th scope="row"><code>{h(member["path"])}</code></th>'
+                        f'<td class="{key}">{label}</td><td>{h(reason)}</td></tr>')
+        return (summary + '<table class="members"><thead><tr>' + header +
+                '</tr></thead><tbody>' + "".join(rows) + '</tbody></table>')
+
     def structural(self, report, redacted):
         files = report["files"]
         c = {s: sum(row["level"] == s for row in files) for s in ("ok", "failure", "unknown")}
@@ -258,9 +279,25 @@ class Receipt:
         title = self.t("Structure review", "文件结构检查")
         sub = self.t("Readability alone cannot establish that the numbers are correct.",
                      "文件可以读取，仍需对照台账确认数值。")
+        archives = [f["coverage"] for f in files if "coverage" in f]
+        if archives:
+            title = self.t("Archive review", "交付包检查") if len(archives) == len(files) else title
+            scope = self.t("Input files", "输入文件")
+            metrics = f'<div class="scope-name"><dt>{scope}</dt><dd>{len(files)}</dd></div>' + metrics
+            sub = self.t("Totals count input files. ZIP contents are listed separately. "
+                         "A directory listing does not verify file contents.",
+                         "输入文件和 ZIP 内的文件分别统计。“仅列出”表示尚未核验文件内容。")
+            if redacted:
+                sub = self.t("Input files and ZIP members are counted separately.",
+                             "输入文件与 ZIP 内文件分别统计。")
         first = (f'<div class="overview"><div><h1>{title}</h1><p>{sub}</p></div>'
                  f'<dl class="totals">{metrics}</dl></div>')
         if redacted:
+            if archives:
+                counts = {k: sum(row[k] for row in archives) for k in MEMBER_LABELS}
+                first += ('<section class="group probe"><h2>' +
+                          self.t("ZIP contents", "压缩包内文件") + '</h2><p>' +
+                          coverage_text(counts, self.lang) + '</p></section>')
             return first
         sections, hashes = [first], {}
         for label, node in probe_files(report):
@@ -268,9 +305,13 @@ class Receipt:
             count, conflicts, unknown = probe_stats(node)
             if node.get("sha256"):
                 hashes[label] = node["sha256"]
-            info = self.verdict(state, status(state, self.lang))
+            label_text = status(state, self.lang)
+            if "coverage" in node and state == "ok":
+                label_text = self.t("Catalog read", "目录已读取")
+            info = self.verdict(state, label_text)
             rows = ['<section class="group probe"><h2>' + info + ' ' + h(label) + '</h2>',
-                    '<p>' + h(node.get("message")) + '</p>']
+                    self.archive(node) if "coverage" in node else
+                    '<p>' + h(probe_reason(node, self.lang)) + '</p>']
             if node.get("chart_checks"):
                 rows.append('<p>' + self.t(
                     f"Paired values: {count} · Chart/workbook conflicts: {conflicts} · Unverified: {unknown}",
@@ -280,6 +321,8 @@ class Receipt:
             if compare:
                 rows.append('<p>' + self.t("Baseline comparison: ", "原稿对照：") +
                             h(compare.get("status")) + '</p>')
+                if compare.get("message"):
+                    rows.append('<p>' + h(probe_reason(compare, self.lang)) + '</p>')
                 for part, region in (("body", self.t("Body", "正文")),
                                      ("deep", self.t("Other content", "其他内容"))):
                     counts = compare.get(part, {}).get("counts")

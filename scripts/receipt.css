@@ -27,6 +27,7 @@ p,footer,.detail,.note,.hashes,code,h2,th,td,pre{overflow-wrap:anywhere}
 .totals{min-width:166px;margin-left:auto;flex:none}
 .totals div{gap:2em;padding:4px 0}
 .totals div+div{border-top:1px solid var(--line)}
+.totals .scope-name{color:var(--muted)}
 .totals dt{font-size:14px;font-weight:560}
 dd{margin:0}
 .totals dd{font:600 17px/1.3 var(--mono)}
@@ -75,6 +76,23 @@ footer code{white-space:nowrap;font-size:12px}
 .probe{padding:13px 0}
 .probe p{margin:5px 0}
 .probe details{margin-top:15px}
+.probe .rollup{color:var(--muted);font-size:14px;margin:7px 0 14px}
+.members{font-size:14px}
+.members th,.members td,.members th:first-child,.members th:last-child,
+.members thead th:nth-child(n+2){text-align:left;padding:10px 8px;width:auto}
+.members th:first-child{padding-left:0;width:42%}
+.members thead th:nth-child(2){width:22%}
+.members td:nth-child(2){font-weight:600}
+.members .structure_read{color:var(--green)}
+.members .listed_only,.members .not_supported{color:var(--ochre)}
+.members code{font-size:13px;white-space:pre-wrap}
+@media(max-width:640px){
+  .members,.members tbody{display:block}
+  .members thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  .members tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:5px 10px;padding:12px 0}
+  .members td,.members tbody th:first-child{width:auto;padding:0}
+  .members tbody th{grid-column:1/-1}
+}
 .wide{overflow-x:auto;margin:12px 0 18px}
 .pairs{min-width:560px}
 .pairs caption{text-align:left;padding:9px 0;font-weight:600}
@@ -104,6 +122,11 @@ pre{white-space:pre-wrap;font-size:13px}
   .totals dt{font-size:12px}
   .totals dd{font-size:15px}
   .totals div+div{border:none}
+  .totals .scope-name{flex-basis:100%;justify-content:flex-end}
+  .pairs{min-width:0}
+  .pairs td,.pairs th,.pairs th:first-child{width:auto;padding:9px 3px;font-size:12px}
+  .pairs .verdict{display:inline;overflow-wrap:anywhere}
+  .pairs .verdict i{margin-right:4px}
   .pair{padding:12px 0;gap:8px;grid-template-columns:1fr 1fr}
   .pair code{font-size:12px}
   .pair>div{padding:0}

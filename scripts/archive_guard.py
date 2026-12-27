@@ -14,15 +14,21 @@ MAX_MEMBER_BYTES = 16 * MIB
 MAX_TOTAL_BYTES = 96 * MIB
 MAX_CENTRAL_BYTES = 1 * MIB
 MAX_RATIO = 250
+MAX_ZIP_ENTRIES = 256
+MAX_OFFICE_ENTRIES = 512
+# A large template may contribute hundreds of layout/relationship pairs.
+# The wider allowance only applies to the presentation, never its spreadsheets.
+MAX_PPTX_ENTRIES = 1024
 EOCD = struct.Struct("<4sHHHHIIH")
 
 
 class ArchiveIssue(Exception):
-    def __init__(self, level, code, message):
+    def __init__(self, level, code, message, *, limit_info=None):
         super().__init__(message)
         self.level = level
         self.code = code
         self.message = message
+        self.limit_info = limit_info
 
 
 def safe_path(name, directory=False):
@@ -53,17 +59,27 @@ def central_count(data, maximum):
         raise ArchiveIssue("failure", "invalid_zip", "ZIP end-of-directory record is inconsistent.")
     if disk or dirname_disk or on_disk != count or count == 0xFFFF or size == 0xFFFFFFFF or offset == 0xFFFFFFFF:
         raise ArchiveIssue("unknown", "unsupported_zip_layout", "Split or ZIP64 directory layout needs manual review.")
-    if count > maximum or size > MAX_CENTRAL_BYTES:
-        raise ArchiveIssue("unknown", "zip_directory_limit", "ZIP directory exceeds the inspection limits.")
+    for unit, actual, limit in (("entries", count, maximum), ("bytes", size, MAX_CENTRAL_BYTES)):
+        if actual > limit:
+            raise ArchiveIssue(
+                "unknown", "zip_directory_limit",
+                f"ZIP directory has {actual} {unit} (limit {limit}).",
+                limit_info={"unit": unit, "actual": actual, "maximum": limit},
+            )
     if offset + size != pos:
         raise ArchiveIssue("failure", "invalid_zip", "ZIP central directory offset is inconsistent.")
     return count
 
 
 class CheckedZip:
-    def __init__(self, data, *, nested=False):
+    def __init__(self, data, *, nested=False, office_kind=None):
         self.members = {}
-        count = central_count(data, 512 if nested else 256)
+        maximum = MAX_ZIP_ENTRIES
+        if office_kind == "pptx":
+            maximum = MAX_PPTX_ENTRIES
+        elif nested or office_kind in ("docx", "xlsx"):
+            maximum = MAX_OFFICE_ENTRIES
+        count = central_count(data, maximum)
         try:
             self.archive = ZipFile(BytesIO(data))
         except (BadZipFile, ValueError, UnicodeError) as error:

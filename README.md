@@ -56,6 +56,13 @@ For multiple charts, aggregation, duplicate labels and file layout, see [check r
 
 Use `--text` for a readable result, `--json` for all rows, or `--lang zh` for Chinese summaries. The default for regular checks is a text summary in a terminal and compact JSON in a pipe. Use `--html FILE --redact` for an aggregate-only report. **Terminal output and JSON remain private.** [Output and exit codes](docs/cli.md#exit-codes)
 
+## Check a ZIP handoff
+
+Run `efr probe handoff.zip --text --html review.html` to see which files EFR
+opened. A PDF can appear in the directory as **Listed only**. Use
+[`copies` with a manifest](docs/cli.md#zip-coverage) to compare its bytes with
+the approved PDF. A matching copy still needs a separate content review.
+
 ## Optional repair
 
 Install with `python -m pip install '.[repair]'` for the optional lxml dependency. Run `efr demo --write-new fixed.pptx --html repair.html` to try a repair on the sample. The original stays unchanged. The verifier reads the saved copy back and reports its outcome separately as `recheck`. It refuses existing output paths. [More examples](examples/README.md)

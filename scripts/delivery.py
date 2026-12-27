@@ -432,6 +432,8 @@ class Review:
                 self.add('unknown',self.file,'缺少依据文件 '+str(exc))
             except (Gap,ArchiveIssue,_ProbeIssue,ValueError,KeyError,TypeError,OSError,AttributeError,StopIteration,ArithmeticError,csv.Error) as exc:
                 self.add('unknown',self.file,'不能核验 '+str(exc))
+                if isinstance(exc, ArchiveIssue) and exc.limit_info:
+                    self.items[-1]['limit_info'] = exc.limit_info
             if len(self.items)==old_len:self.add('unknown',self.file,'没有有效检查点')
             for r in self.items[old_len:]:
                 r['basis']=c.get('source',source_text(c.get('expect'))) if self.kind not in ('exists','inventory') else '交付清单'

@@ -480,7 +480,7 @@ def read_locations(data, kind, locations, *, summarize=False):
         return _result("unknown", "ooxml-location", f"Unsupported text location for {kind}")
     methods = {"docx": _docx, "pptx": _pptx, "xlsx": _xlsx}
     try:
-        with CheckedZip(data, nested=True) as archive:
+        with CheckedZip(data, office_kind=kind) as archive:
             tracks={} if summarize else None
             pages, texts = methods[kind](_Package(archive), set(locations), tracks)
         result=_result("ok", "ooxml-ok", f"{kind.upper()} package structure checked", pages, texts)

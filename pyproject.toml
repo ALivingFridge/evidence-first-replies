@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 authors = [{name = "ALivingFridge"}]
 maintainers = [{name = "ALivingFridge"}]
 name = "evidence-first-replies"
-version = "0.1.0"
+version = "0.1.1"
 description = "Offline checks for agent-generated Office documents and ZIP handoffs"
 readme = "docs/package.md"
 requires-python = ">=3.10"

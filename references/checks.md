@@ -18,6 +18,11 @@ python3 -I -B "$D/delivery.py" plan.json --json
 
 ## Flexible checks
 
+For a ZIP, `ooxml_probe.py` reports `coverage` and a separate `outcome`
+for each member. Read `office.level` and findings for inspected documents.
+Members marked `listed_only` have no content check. Identify skipped or
+unreadable files in the handoff, even when the directory check exits 0.
+
 Use a user-supplied plan only within its authorized scope. Otherwise construct the smallest checks from current requirements and authoritative sources. Never validate a number by copying it from the candidate into the expected value. Read local project definitions of dates, units, keys and totals, and preserve IDs as text. Input paths in checks are relative to --root (default cwd). Use the path - to read JSON on stdin. A member inside a ZIP is written as packet.zip!folder/file.txt.
 
 ```json

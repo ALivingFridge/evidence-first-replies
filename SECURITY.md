@@ -12,6 +12,15 @@ stable directory without concurrent writers. Keep originals and credentials
 out of the checkout. Archive limits are in [archive_guard.py](scripts/archive_guard.py).
 Large, complex, encrypted or unsupported packages may require manual review.
 
+The directory budget is 1,024 entries for a PPTX, 512 for a DOCX or
+XLSX (including an embedded workbook), and 256 for a delivery ZIP.
+PPTX files inside a delivery use the same presentation budget. It counts
+internal parts and directory entries regardless of slide count. Each archive still has
+a 1 MiB central directory limit, a 32 MiB input limit and a 96 MiB
+declared expansion limit. The 16 MiB per-member read limit, compression
+ratio checks and embedded Office budgets still apply. A limit leaves
+the affected content unverified.
+
 JSON output and full HTML may reveal document contents, file names and hashes.
 `--redact` limits the HTML receipt only. A repaired copy retains unrelated
 document contents, embedded files and metadata. Inspect it before sharing.

@@ -1,9 +1,8 @@
 """Display strings for the public CLI. Never search-and-replace document data."""
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
-# The verification scripts also ship as a standalone Skill. Translate only their
-# fixed diagnostics at the CLI boundary, leaving the original engines intact.
+# Translate fixed diagnostics at the CLI boundary, never document text.
 EN = {
     "仅按明示清单核验。不推断其他要求、公式重算结果、实际渲染或外部提交。":
         "Only the declared checks were run. Rendering, formula recalculation and external submission were not verified.",
@@ -147,6 +146,8 @@ def localize(report, lang):
             report[key] = diagnostic(report[key], lang)
     for item in report.get("items", []):
         item["why"] = diagnostic(item["why"], lang)
+        if lang == "zh" and item.get("limit_info"):
+            item["why"] = "不能核验 " + probe_reason(item, lang)
         # A user-supplied source path is evidence even when it happens to look
         # like one of the engine's labels.
         if ((item["kind"] in {"exists", "inventory"} and item.get("basis") == "交付清单") or
@@ -162,3 +163,61 @@ def status(key, lang):
         "failure": ("Failed", "失败"),
         "ok": ("Read", "已读取"),
     }[key][lang == "zh"]
+
+
+# The file-level result describes structural checks. ZIP coverage is separate:
+# a readable directory can contain files whose contents were never opened.
+MEMBER_LABELS = {
+    "structure_read": ("Structure read", "结构已读取"),
+    "listed_only": ("Listed only", "仅列出"),
+    "not_supported": ("Unsupported", "不支持"),
+    "unknown": ("Unverified", "待核验"),
+    "failure": ("Failed", "读取失败"),
+}
+
+
+def coverage_text(counts, lang):
+    zh = lang == "zh"
+    total = sum(counts.values())
+    title = f"共 {total} 个文件" if zh else f"{total} file" + ("" if total == 1 else "s")
+    labels = [f"{names[zh]} {counts[key]}" for key, names in MEMBER_LABELS.items()
+              if counts[key] or key == "structure_read"]
+    return " · ".join([title, *labels])
+
+
+def probe_reason(node, lang):
+    """Translate known diagnostics only. Preserve the original JSON evidence."""
+    code = node.get("code", "")
+    if lang != "zh":
+        return node.get("message", code)
+    if node.get("limit_info"):
+        limit = node["limit_info"]
+        unit = "个条目" if limit["unit"] == "entries" else "字节"
+        return f"ZIP 目录有 {limit['actual']} {unit}，检查上限为 {limit['maximum']} {unit}。"
+    if code == "ooxml-ok":
+        return f"{node['kind'].upper()} 文件结构已读取。"
+    return {
+        "catalog_read": "已读取 ZIP 目录。",
+        "unsupported_format": "支持 DOCX、PPTX、XLSX 和 ZIP 文件。",
+        "nested_office_budget": "该压缩包内的 Office 文件数量或总大小超出检查上限。",
+        "zip_size_limit": "压缩文件超过大小上限。",
+        "file_limit": "输入文件超过大小上限。",
+        "zip_total_limit": "解压后的总大小超过上限。",
+        "member_limit": "文件大小或压缩比超过检查上限。",
+        "invalid_zip": "压缩包的目录记录不完整或无效。",
+        "corrupt_member": "读取或校验文件时出错。",
+        "encrypted_member": "无法读取加密文件。",
+        "unsupported_compression": "不支持该压缩方式。",
+    }.get(code, node.get("message", code))
+
+
+def member_reason(member, lang):
+    zh = lang == "zh"
+    outcome = member["outcome"]
+    if outcome == "listed_only":
+        return ("Contents not checked.", "未核验内容。")[zh]
+    if outcome == "not_supported":
+        if member["path"].lower().endswith(".zip"):
+            return ("Nested ZIP not opened.", "内层 ZIP 未展开。")[zh]
+        return ("Document format not supported.", "暂不支持该文档格式。")[zh]
+    return probe_reason(member.get("office", member), lang)

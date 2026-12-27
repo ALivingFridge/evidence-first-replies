@@ -9,7 +9,7 @@ Put the wheel in an empty directory and open a terminal there. This uses the loc
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index ./evidence_first_replies-0.1.0-py3-none-any.whl
+python -m pip install --no-index ./evidence_first_replies-0.1.1-py3-none-any.whl
 efr --version
 efr demo
 efr demo --lang zh --html review.zh-CN.html
@@ -20,7 +20,7 @@ efr demo --lang zh --html review.zh-CN.html
 For optional Office repair, use a compatible local lxml installation or, with network access, install the extra from the directory containing the wheel.
 
 ```sh
-python -m pip install './evidence_first_replies-0.1.0-py3-none-any.whl[repair]'
+python -m pip install './evidence_first_replies-0.1.1-py3-none-any.whl[repair]'
 efr demo --write-new checked.pptx --html checked.html
 ```
 
@@ -51,6 +51,38 @@ The demo checks the input hashes, the categories' values, and the expected outco
 - `--html fresh.html` writes a new offline report. `--redact` reduces **only the HTML** to aggregate results. Even full HTML reports never load external scripts, images or fonts. Inspect your documents and local output before sharing.
 - `--root` is the directory containing the plan's inputs. The plan path, probe paths, report and copy paths are relative to the current directory unless absolute. Output parents must already exist. Use new names, no symlink parents or `..`.
 
+### ZIP coverage
+
+From the repository root, compare these checks on the same synthetic file.
+
+```sh
+efr probe examples/packet.zip --text
+efr copies packet.zip sources.csv --exact --root examples
+```
+
+The first command lists `records/ledger.csv` without reading its contents.
+The second compares it with the original named in `examples/sources.csv`
+and checks the full file list. Both commands exit 0 for this example.
+
+For a ZIP with a readable directory, `probe --json` adds `coverage` to the
+file record and `outcome` to each member. The five counts sum to
+`member_count` (files only). A directory entry counts toward the archive
+limit but has no file contents. The existing `status` records how a member
+was handled. For example, an `inspected` document can still fail.
+
+| Outcome | What happened |
+| --- | --- |
+| `structure_read` | EFR read the Office structure. Check the child findings for conflicts or missing evidence. |
+| `listed_only` | Directory metadata only, including for HTML, PDF or CSV. No content or CRC check. |
+| `not_supported` | A recognized format outside this probe's scope, such as a nested ZIP or legacy DOC. |
+| `unknown` | EFR could not finish reading the file, for example after hitting a budget. |
+| `failure` | The file failed a structural check. |
+
+Listed-only files do not change the exit code. Unsupported or unknown
+members result in exit 2 unless a structural failure takes priority.
+The terminal and full HTML list member names. Redacted HTML reports only
+aggregate counts. See [limits](../SECURITY.md) before working with sensitive files.
+
 ### Exit codes
 
 | Code | Meaning |
@@ -68,6 +100,8 @@ A mismatch takes priority over an unknown. A copy failure takes priority over bo
 - 演示会校验合成样例和预设答案。正常核验请使用 `check`、`chart`、`form` 或 `copies`。请勿把演示成功当成自己的文档已经通过。
 - 退出码 0 表示通过或演示符合预期，1 表示发现差异，2 表示证据不足或请求无效，3 表示报告保存失败，4 表示副本写入或复查失败。部分检查既有差异又有待核项，请同时看数量。
 - `probe` 查看内部结构，一份 PPT 可以结构完整却与原始台账不符。要逐项核对数据，请另用 `chart` 或 `check`。
+- ZIP 里的「仅列出」表示只读了目录，未核验文件内容，单独出现时不改变退出码。「不支持」或「待核验」会返回 2，结构检查失败优先返回 1。脱敏 HTML 仅保留汇总数量。
+- 模板版式及其关联文件也占用条目。PPTX 最多 1,024 项，DOCX、XLSX 和内嵌工作簿最多 512 项，外层 ZIP 最多 256 项。超限时请查看具体数值，不能据此判定文档损坏。
 - `--lang zh` 用于中文摘要。`--text` 强制简明显示。脚本读取完整结果时请显式使用 `--json`，以状态字段和退出码为准。
 - `--html` 参数指定新文件。`--redact` 只限制 HTML 内容，终端、JSON 和修复副本不脱敏。输出路径不要经过软链接或上级目录，请不要把含隐私的输入放入代码仓库。
 

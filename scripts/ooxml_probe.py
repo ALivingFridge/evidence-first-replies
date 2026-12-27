@@ -183,7 +183,7 @@ def _compare_evidence(current, previous):
 
 
 def _office_evidence(data, kind):
-    with CheckedZip(data, nested=True) as archive:
+    with CheckedZip(data, office_kind=kind) as archive:
         package = _Package(archive)
         tracks = {}
         pages, texts = STRUCTURE[kind](package, LOCATIONS[kind], tracks)
@@ -197,6 +197,11 @@ def _invalid(kind, level, code, message):
                 findings=[], findings_omitted=0, deep_extracts=[], deep_extracts_omitted=0,
                 unverified=[], unverified_omitted=0, chart_checks=[], comparison=None,
                 limits=LIMITS.get(kind, []))
+
+
+def _limit_details(issue):
+    info = getattr(issue, "limit_info", None)
+    return {"limit_info": info} if info else {}
 
 
 def _summary(evidence):
@@ -221,7 +226,7 @@ def _office(data, kind, before=None):
             comparison["before_summary"] = dict(kind=kind, level="ok", pages=old_pages,
                 tracks=old_tracks, **_summary(old))
         except (ArchiveIssue, _ProbeIssue) as issue:
-            comparison = dict(status="unverified", code=issue.code, message=issue.message,
+            comparison = dict(status="unverified", code=issue.code, message=issue.message, **_limit_details(issue),
                               before_summary={"level": "unverified", "code": issue.code})
         comparison["before_sha256"] = sha256(before).hexdigest()
     return dict(kind=kind, level="ok", code="ooxml-ok", message=f"{kind.upper()} package structure checked",
@@ -233,6 +238,9 @@ def _office(data, kind, before=None):
 def _zip(data):
     result = _invalid("zip", "ok", "catalog_read", "ZIP catalog checked")
     result["members"] = []
+    # Keep the original 'status' field. An inspection attempt can fail, so its
+    # outcome must come from the nested result rather than the word 'inspected'.
+    coverage = dict(structure_read=0, listed_only=0, not_supported=0, unknown=0, failure=0)
     office_count = office_bytes = 0
     with CheckedZip(data) as archive:
         for name, entry in archive.members.items():
@@ -249,16 +257,23 @@ def _zip(data):
                     row.update(status="inspected", office=child)
                 except ArchiveIssue as issue:
                     level = issue.level
-                    row.update(status="unread", level=level, code=issue.code, message=issue.message)
+                    row.update(status="unread", level=level, code=issue.code,
+                               message=issue.message, **_limit_details(issue))
             elif ext in {"doc", "xls", "ppt", "docm", "xlsm", "pptm", "odt", "ods", "odp", "zip"}:
                 level = "unknown"
                 row["status"] = "not_supported"
             else:
                 level = "ok"
+            outcome = row["status"]
+            if outcome in ("inspected", "unread"):
+                outcome = "structure_read" if level == "ok" else level
+            row["outcome"] = outcome
+            coverage[outcome] += 1
             if level == "failure" or (level == "unknown" and result["level"] == "ok"):
                 result["level"] = level
             result["members"].append(row)
     result["member_count"] = len(result["members"])
+    result["coverage"] = coverage
     return result
 
 
@@ -277,6 +292,7 @@ def inspect_ooxml(data: bytes, kind: str, *, before: bytes | None = None):
     except (ArchiveIssue, _ProbeIssue) as issue:
         level = issue.level if isinstance(issue, ArchiveIssue) else "failure"
         result = _invalid(kind, level, issue.code, issue.message)
+        result.update(_limit_details(issue))
     if before is not None and kind in TYPES and result.get("comparison") is None:
         # An unreadable current file must not erase a readable baseline.
         old = inspect_ooxml(before, kind)
@@ -491,6 +507,8 @@ def _file_view(cur, redacted, ordinal):
     parts = [f'<article><section class="lead"><div class="tag">文件核验　/　{heading}</div><h1>{label}</h1>']
     if cur["level"] != "ok":
         parts.append("<aside>文件结构未能完整读取，无法确认内容。</aside>")
+        if not redacted and cur.get("limit_info"):
+            parts.append("<p>" + _h(cur["message"]) + "</p>")
     if old.get("chart_checks") or cur.get("chart_checks"):
         parts.append(_metrics(cur, old))
     parts.append('</section><section class="note"><b>范围</b>　仅检查文件内部证据。未核对外部业务台账，未重算公式或验证放映效果。</section>')
@@ -516,7 +534,11 @@ def _file_view(cur, redacted, ordinal):
             continue
         parts.append(_review(r, redacted) + _flags(r, redacted))
     if cur.get("members") is not None:
-        parts.append(f'<p>压缩包共 {len(cur["members"])} 个成员。普通成员只列出目录，需另查。</p>')
+        labels = dict(structure_read="结构已读取", listed_only="仅列出，未核验内容",
+                      not_supported="格式不支持", unknown="待核验", failure="读取失败")
+        counts = cur["coverage"]
+        parts.append(f'<p>压缩包共 {len(cur["members"])} 个文件。</p><p>' +
+                     " · ".join(f"{labels[k]} {v}" for k, v in counts.items() if v) + "</p>")
         for idx, child in enumerate(cur["members"], 1):
             sub = child.get("office")
             name = f"成员 {idx}" if redacted else _h(child["path"])
@@ -527,8 +549,13 @@ def _file_view(cur, redacted, ordinal):
                     parts.append(_numbers(sub, {}))
                 if sub.get("level") != "ok":
                     parts.append("<p>此成员结构未能完整读取。</p>")
-            elif child["status"] != "listed_only":
-                parts.append(f"<p>{name} 未能核验。</p>")
+                    if not redacted:
+                        parts.append("<p>" + _h(sub["message"]) + "</p>")
+            elif not redacted:
+                detail = child.get("message", "")
+                if child["outcome"] == "not_supported" and child["path"].lower().endswith(".zip"):
+                    detail = "内层 ZIP 未展开。"
+                parts.append(f'<p>{name} · {labels[child["outcome"]]} {_h(detail)}</p>')
     parts.append("</section>")
     if not redacted:
         parts.append('<section><details><summary>文件指纹 · SHA-256</summary>')
@@ -547,7 +574,7 @@ def render_html(results, *, redact=False):
 <title>EFR · 文件核验回执</title><style>""" + _STYLE + "</style></head><body><main>"
             + f"<header><b>EFR　/　EVIDENCE-FIRST REPLIES</b><mark>{mode}</mark></header>"
             + "".join(_file_view(r, redact, i) for i, r in enumerate(results, 1))
-            + '<footer>EFR 3.1　·　离线生成　·　仅对应核验时的文件版本。修改文件后请重新核验。</footer></main></body></html>\n')
+            + '<footer>Evidence-First Replies　·　离线生成　·　仅对应核验时的文件版本。修改文件后请重新核验。</footer></main></body></html>\n')
 
 
 def _save_receipt(path, results, redact):

@@ -1,6 +1,6 @@
 # Project-scoped Codex Skill · 项目级安装
 
-The CLI and the Skill are separate. The wheel installs `efr` and a synthetic demo. The Skill provides instructions and the seven original verification modules for a file-capable agent. Installing one does not activate the other.
+The CLI and the Skill are separate. The wheel installs `efr` and a synthetic demo. The Skill provides instructions and seven verification modules for a file-capable agent. Installing one does not activate the other.
 
 ## Try the Skill in a fresh repository
 

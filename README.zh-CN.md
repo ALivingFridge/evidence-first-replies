@@ -56,6 +56,12 @@ efr chart report.pptx ledger.csv Site Units --slide 1 --lang zh --html report.ht
 
 交互终端默认显示简明结果。普通命令重定向后仍输出精简 JSON。使用 `--text` 强制显示摘要，`--json` 包含所有一致项。使用 `--html FILE --redact` 只在 HTML 中保留汇总。**终端输出及 JSON 不会脱敏。** 详见[退出码](docs/cli.md#exit-codes)。
 
+## 检查交付包
+
+运行 `efr probe handoff.zip --text --lang zh --html review.html`，逐项查看检查范围。
+如果 PDF 标着「仅列出」，EFR 只读到了它的目录信息。要确认它和定稿是否逐字节一致，
+可以[用清单核对副本](docs/cli.md#zip-coverage)。正文是否正确仍需另查。
+
 ## 可选修复
 
 在激活的虚拟环境中从源码目录执行 `python -m pip install '.[repair]'` 安装 lxml。用内置示例试一次。

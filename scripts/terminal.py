@@ -7,9 +7,9 @@ import sys
 import unicodedata
 
 if __package__:
-    from .messages import VERSION, status
+    from .messages import VERSION, status, MEMBER_LABELS, coverage_text, member_reason, probe_reason
 else:
-    from messages import VERSION, status
+    from messages import VERSION, status, MEMBER_LABELS, coverage_text, member_reason, probe_reason
 
 
 def visible(value):
@@ -80,6 +80,16 @@ def probe_files(report):
                 yield parent["path"] + "!" + member["path"], member["office"]
 
 
+def member_lines(node, lang):
+    """Show every skipped file, including siblings of a readable Office file."""
+    yield "  " + coverage_text(node["coverage"], lang)
+    for member in node["members"]:
+        if "office" in member:
+            continue  # probe_files renders the actual child result below
+        label = MEMBER_LABELS[member["outcome"]][lang == "zh"]
+        yield f"  {label}  {visible(member['path'])}  {visible(member_reason(member, lang))}"
+
+
 def render(report, lang, html_path=None):
     zh = lang == "zh"
     def tr(en, cn):
@@ -102,9 +112,14 @@ def render(report, lang, html_path=None):
         return "\n".join(lines)
     if "files" in report:
         for filename, node in probe_files(report):
-            lines.append(f"{status(node['level'], lang)}  {clip(filename)}")
-            if node["level"] != "ok":
-                lines.append("  " + clip(node.get("message", node["code"])))
+            label = status(node["level"], lang)
+            if "coverage" in node and node["level"] == "ok":
+                label = tr("Catalog read", "目录已读取")
+            lines.append(f"{label}  {visible(filename)}")
+            if "coverage" in node:
+                lines.extend(member_lines(node, lang))
+            elif node["level"] != "ok":
+                lines.append("  " + clip(probe_reason(node, lang)))
             if node.get("chart_checks"):
                 paired, bad, gaps = probe_stats(node)
                 lines.append(tr(f"  Paired: {paired} · Chart/workbook conflicts: {bad} · Unverified: {gaps}",
@@ -113,6 +128,8 @@ def render(report, lang, html_path=None):
                 lines.append(tr("  Findings: ", "  发现项：") + str(len(node["findings"])))
             if node.get("comparison"):
                 lines.append(tr("  Comparison: ", "  对照：") + clip(node["comparison"].get("status")))
+                if node["comparison"].get("message"):
+                    lines.append("  " + clip(probe_reason(node["comparison"], lang)))
         lines.append(tr("Structure only. Use --json for stored evidence and findings.",
                         "只检查文件结构。使用 --json 查看已保存的内容和发现项。"))
     else:
