@@ -1,7 +1,19 @@
 # Synthetic walkthrough
 
+## An overlapping return
+
+Run `python3 -IB scripts/cli.py reading --demo` from the source root. The four reading fixtures are synthetic. The two test images are inline PNGs in `reading-trace.jsonl`. Their page labels and byte digests are in `reading-plan.json`. `field-note.txt` and `panels.json` are the only source inputs. [How to read the evidence](../docs/reading.md)
+
 Run from the repository root. All files here are synthetic. The PowerPoint
 has intentional defects. Work on copies when adapting these recipes.
+
+## SQL and tables
+
+From the project root, run `python3 -IB scripts/cli.py sql --demo`. Inspect [the query](shipping.sql) and [its tests](shipping.json). For a separate CSV example compare [expected](expected.csv) and [observed](observed.csv) by `item`. [SQL and table guide](../docs/results.md)
+
+## Paired CSVs
+
+From the repository root, run `python3 -IB scripts/cli.py paired examples/baseline.csv examples/treatment.csv --id task --identity sample --roster examples/roster.csv --outcome passed --expect changed=2 --text`. Tasks 002 and 004 switch in opposite directions. Both sides have three positives. The rows are in different orders. [Full example](../docs/paired.md)
 
 ## Probe
 

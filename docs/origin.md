@@ -1,31 +1,16 @@
-# Scope and credits
+# Source and scope
 
-Evidence-First Replies grew out of an agent coursework project. The public
-package uses a separate version series. **0.1.1** identifies this CLI and its distribution.
-**v3.2** identifies the historical Skill and study.
+ALivingFridge developed Evidence-First Replies from an earlier document-checking Skill. This source package builds on the public v0.1.1 CLI. Packaging, documentation, report layouts and verification code were prepared with AI assistance and checked against local examples.
 
-The original Skill instructions, check recipes and seven Python modules were
-compared byte for byte with the v3.2 candidate. The CLI dispatcher, packaging,
-synthetic examples, public tests, documentation and statistical recount were
-prepared later with AI assistance. Version 0.1.0 adds an offline demo,
-localized output, report styling and further tests around these same modules.
-Version 0.1.1 updates the archive reader, its Office callers and the coverage
-reports. The historical study still describes the earlier Skill. The CLI does not require an AI service.
-The Office examples were built with python-pptx, python-docx and openpyxl.
-Optional corrected copies use lxml. No model weights or proprietary services
-are included.
+The presentation, workbook, letters, ledger and paired CSV examples are synthetic. The Office fixtures were created with python-pptx, python-docx and openpyxl. Standard-library checks include the SQLite examples. The DuckDB engine is optional. Creating an explicitly requested corrected Office copy uses the optional lxml dependency.
 
-The public trial table keeps task-level measurements only. The export checked
-each row against the original per-trial CSV and structured record, then checked
-the pass flag and correct and required file counts against frozen blind scores.
-Private identifiers, paths, transcripts, task files and tool logs are omitted.
-The following SHA-256 values distinguish the private sources used during
-preparation. They are provenance references. Independent verification of the
-private inputs requires access to those originals.
+The paired example compares six fictional tasks. The second file is shuffled. The independent roster supplies six expected IDs and stable sample names. Two IDs change labels in opposite directions.
 
-| Input | SHA-256 |
-| --- | --- |
-| Skill candidate ZIP | `9f707caccd022620a9f36fbbb6c0cb6ab1f8fa84e3a5270bf4170bca01d8d01a` |
-| Trial CSV | `7ae841cb9b2077c0685d80a32e0459870a9fefeda6f9f11b85f4e5e2063c959b` |
-| Structured trial records | `a616550642ab61dad4958ca44eb5a673c432fc8e1a2574f1e7d9251f0ad193c5` |
-| Frozen blind scoring | `dccfef5c8dd217d03262094425c98e40f1b5c2d3be405e7a9e84c8d892823b61` |
+This distribution omits historical research tables, experiment transcripts, raw model outputs and personal documents. Its examples demonstrate behavior on specified inputs. They cannot establish model performance, a treatment effect, visual correctness or external submission.
+
+[MIT license](../LICENSE) · [Handling data](../SECURITY.md)
+
+
+The 0.3.0 SQL examples were written for this package. The reporting scenarios are synthetic. SQL execution, edit search and readback operate locally. A supplied candidate and one proposed by the search have different provenance. The data examples do not estimate the effectiveness of a model or prove that an edit will generalize.
+
+The reading checker was inspired by the [saideao reading checklist](https://github.com/saideao/saideao-resources/blob/7e03337f0926ef4d1e052f21cbc5b4f482c89066/prompts/ai-read-paper.md), especially the distinction between preparing an image and returning it for inspection. The matching code, trace format examples and synthetic dispatch note were developed here. No third-party prompt, paper or session export is bundled.

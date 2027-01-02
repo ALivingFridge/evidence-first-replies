@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL 核验 · Evidence-First Replies</title>
+<style>:root{
+  color-scheme:light;
+  --bg:#e9e8e3;--paper:#fffefa;--ink:#182526;--muted:#536160;--line:#ccd1ca;
+  --green:#12604c;--red:#b03222;--ochre:#8a5400;--source:#f0f3ec;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --title:"Iowan Old Style","Palatino Linotype",Georgia,"Songti SC",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.48 var(--sans);font-variant-numeric:tabular-nums}
+main{width:min(100% - 64px,1050px);margin:36px auto 52px;padding:36px clamp(32px,5.2vw,68px) 26px;
+  background:var(--paper);border-top:5px solid var(--ink);box-shadow:0 2px 4px #18252610,0 12px 36px #18252609}
+header,footer,.brand,.overview,.totals div,.legend,.note{display:flex;align-items:center}
+header,footer,.overview,.totals div{justify-content:space-between}
+header{border-bottom:1.5px solid var(--ink);padding:0 0 19px;gap:14px}
+.brand{gap:13px;font-size:20px;letter-spacing:-.55px;line-height:1.15}
+.brand svg{flex-shrink:0}
+.mode,small{display:block;font:600 11px/1.35 var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.mode{text-align:right}
+.overview{gap:38px;padding:32px 0 28px}
+h1,h2,dl,p{margin:0}
+h1{font:500 clamp(38px,5.35vw,65px)/1.08 var(--title);letter-spacing:-.047em;text-wrap:balance}
+:lang(zh-CN) h1{font-family:var(--sans);font-size:clamp(34px,4.5vw,52px);font-weight:650;letter-spacing:-.035em}
+h2{font-size:19px;letter-spacing:-.02em;margin:10px 0}
+p,footer,.detail,.note,.hashes,code,h2,th,td,pre{overflow-wrap:anywhere}
+.overview p{margin-top:10px;color:var(--muted);font-size:15px;max-width:52ch}
+.totals{min-width:166px;margin-left:auto;flex:none}
+.totals div{gap:2em;padding:4px 0}
+.totals div+div{border-top:1px solid var(--line)}
+.totals .scope-name{color:var(--muted)}
+.totals dt{font-size:14px;font-weight:560}
+dd{margin:0}
+.totals dd{font:600 17px/1.3 var(--mono)}
+.match,.ok,.success{color:var(--green)}
+.mismatch,.failure,.warn{color:var(--red)}
+.unknown{color:var(--ochre)}
+code,pre{font:14px/1.5 var(--mono)}
+.note{border-left:3px solid;padding:10px 15px;margin:0 0 24px;background:var(--source);gap:6px 14px;flex-wrap:wrap;font-size:14px}
+.note code{color:var(--ink)}
+.group{border-top:1px solid var(--ink)}
+.group+.group{margin-top:23px}
+.pair{display:grid;grid-template-columns:55% 45%;padding:15px 0 17px;gap:0}
+.pair>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 12px;padding-right:16px}
+.pair code{font-weight:600;font-size:14px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;border-block:1.3px solid var(--ink);font-size:16px}
+th,td{font-weight:500;text-align:left;padding:15px 8px;vertical-align:middle}
+thead th{font-size:13px;color:var(--muted);font-weight:590;padding-block:12px}
+th:first-child{padding-left:1px;width:22%}
+thead th:nth-child(n+2):nth-child(-n+4),.num{text-align:center}
+thead th:nth-child(4),.source{background:var(--source);font-weight:650;color:var(--green)}
+thead th:last-child,.finding{padding-left:4%;width:29%}
+tbody th{font-size:17px;font-weight:600;letter-spacing:-.015em}
+tbody th code{display:block;color:var(--muted);font-size:12px;margin-top:1px;letter-spacing:0}
+tbody tr{border-top:1px solid var(--line)}
+.num{font:500 21px/1.45 var(--mono);padding-inline:13px}
+.source{font-weight:650}
+.marked{position:relative;display:inline-block;max-width:100%;color:var(--red);font-weight:600}
+.circle{position:absolute;width:calc(100% + 28px);height:calc(100% + 6px);left:-14px;top:-3px;pointer-events:none}
+.verdict{font:560 14px/1.4 var(--sans);display:inline-flex;align-items:baseline;gap:9px}
+.verdict i{font:600 18px/1 var(--sans)}
+.legend{gap:11px;padding:16px 0 13px;font-size:13px;color:var(--muted)}
+.key{position:relative;display:inline-block;flex-shrink:0;width:24px;height:15px;color:var(--red)}
+.key svg{inset:0;width:100%;height:100%}
+details{padding:11px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+summary{cursor:pointer;max-width:100%;font-weight:520}
+summary:hover,summary:focus-visible{color:var(--ink);text-decoration:underline}
+details[open] summary{padding-bottom:10px}
+.hashes dl{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,3fr);gap:6px 12px}
+.hashes code{font-size:12px}
+footer{font-size:12px;border-top:1px solid var(--ink);gap:18px;padding-top:15px;color:var(--muted)}
+footer code{white-space:nowrap;font-size:12px}
+.detail{display:grid;grid-template-columns:15% 39% 23% 23%;border-top:1px solid var(--line);padding:16px 0}
+.detail>div{min-width:0;padding-right:10px}
+.detail p{color:var(--muted);font-size:14px;margin-top:4px}
+.detail small{margin-bottom:3px}
+.probe{padding:13px 0}
+.probe p{margin:5px 0}
+.probe details{margin-top:15px}
+.probe .rollup{color:var(--muted);font-size:14px;margin:7px 0 14px}
+.members{font-size:14px}
+.members th,.members td,.members th:first-child,.members th:last-child,
+.members thead th:nth-child(n+2){text-align:left;padding:10px 8px;width:auto}
+.members th:first-child{padding-left:0;width:42%}
+.members thead th:nth-child(2){width:22%}
+.members td:nth-child(2){font-weight:600}
+.members .structure_read{color:var(--green)}
+.members .listed_only,.members .not_supported{color:var(--ochre)}
+.members code{font-size:13px;white-space:pre-wrap}
+@media(max-width:640px){
+  .members,.members tbody{display:block}
+  .members thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  .members tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:5px 10px;padding:12px 0}
+  .members td,.members tbody th:first-child{width:auto;padding:0}
+  .members tbody th{grid-column:1/-1}
+}
+.wide{overflow-x:auto;margin:12px 0 18px}
+.pairs{min-width:560px}
+.pairs caption{text-align:left;padding:9px 0;font-weight:600}
+.pairs td,.pairs th,.pairs th:first-child{text-align:left;font:14px/1.4 var(--mono);padding:11px 7px;border-top:1px solid var(--line)}
+.pairs th,.pairs th:first-child{font:600 13px/1.5 var(--sans);background:transparent;color:var(--muted)}
+.pairs tr{break-inside:avoid}
+pre{white-space:pre-wrap;font-size:13px}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media(max-width:820px){
+  main{width:100%;padding:25px 24px;margin:0;box-shadow:none}
+  .totals{min-width:142px}
+  .pair>div{flex-direction:column;gap:2px}
+  .pair{grid-template-columns:50% 50%}
+  thead th:last-child,.finding{padding-left:2%}
+}
+@media(max-width:640px){
+  main{padding:20px 17px 24px;border-top-width:4px}
+  .brand{font-size:16px;gap:8px;letter-spacing:-.4px}
+  .brand svg{width:28px;height:27px}
+  header{padding-bottom:14px}
+  .mode{font-size:10px;max-width:78px}
+  .overview{display:block;padding:24px 0 0}
+  h1{font-size:clamp(34px,9.6vw,46px)}
+  .overview p{font-size:14px;line-height:1.5}
+  .totals{display:flex;gap:6px 12px;flex-wrap:wrap;margin:15px 0 11px}
+  .totals div{gap:4px;flex-direction:row-reverse;align-items:baseline}
+  .totals dt{font-size:12px}
+  .totals dd{font-size:15px}
+  .totals div+div{border:none}
+  .totals .scope-name{flex-basis:100%;justify-content:flex-end}
+  .pairs{min-width:0}
+  .pairs td,.pairs th,.pairs th:first-child{width:auto;padding:9px 3px;font-size:12px}
+  .pairs .verdict{display:inline;overflow-wrap:anywhere}
+  .pairs .verdict i{margin-right:4px}
+  .pair{padding:12px 0;gap:8px;grid-template-columns:1fr 1fr}
+  .pair code{font-size:12px}
+  .pair>div{padding:0}
+  .pair small{font-size:10px}
+  .chart,.chart thead,.chart tbody{display:block}
+  .chart tr{display:grid;grid-template-columns:30% 20% 29% 21%}
+  .chart th,.chart td{display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .chart th,.chart th:first-child{padding:9px 0;width:auto;font-size:11px}
+  .chart tbody th:first-child{font-size:15px}
+  .chart tbody th code{font-size:10px}
+  .chart thead th:last-child{display:none}
+  .num{align-items:center;padding:9px 8px;font-size:17px}
+  .marked svg{width:calc(100% + 19px);left:-9px}
+  .chart .finding{grid-column:1 / -1;padding:0 0 10px}
+  .verdict{font-size:13px;gap:6px}
+  .verdict i{font-size:16px}
+  .legend{align-items:flex-start;gap:9px;font-size:12px}
+  .key{width:20px}
+  .hashes dl{grid-template-columns:1fr}
+  .detail{grid-template-columns:1fr 1fr;gap:8px}
+  .detail>div:nth-child(-n+2){grid-column:1 / -1}
+  footer{flex-direction:column;align-items:flex-start;gap:6px;font-size:11px}
+}
+@media(prefers-color-scheme:dark) and (display-mode:browser){
+  :root{--bg:#151b1b;--paper:#1d2626;--ink:#f3f1e9;--muted:#b2c1be;--line:#45514e;
+        --red:#ff927c;--green:#87dbc0;--ochre:#f4c974;--source:#243933;color-scheme:dark}
+}
+@media print{
+  @page{margin:14mm}
+  body,main{margin:0;padding:0;background:#fff;width:100%;box-shadow:none}
+  main{border-width:3px;padding-top:14px}
+  h1{font-size:38px}
+  .overview,.pair,tr,.detail,.note{break-inside:avoid}
+  .overview{padding:14px 0}
+  .hashes,footer{break-inside:avoid}
+  details:not([open]){display:none}
+}
+@media(max-width:640px){
+  .chart .finding{width:auto;align-items:flex-start}
+}
+
+.experiment{padding:24px 0 20px;overflow-wrap:anywhere}
+.experiment .audit-head{margin-bottom:22px}
+.experiment h1{margin:7px 0 12px;font-size:clamp(34px,4.9vw,56px)}
+.experiment h2{margin:22px 0 9px;line-height:1.3}
+.experiment p,.audit-scope{font-size:14px;color:var(--muted);margin:6px 0 12px}
+.experiment .audit-delta{font-size:18px;font-weight:550;color:var(--ink);letter-spacing:.005em}
+.experiment .unknown{color:var(--ochre)}
+.experiment .audit-scope b{color:var(--ink)}
+.experiment .pairtable{margin-bottom:15px;table-layout:fixed}
+.experiment .pairtable tr>*{width:auto;color:var(--ink);background:transparent;padding:9px 6px;text-align:left;vertical-align:top;white-space:pre-wrap}
+.experiment .pairtable thead th{font-size:13px;font-weight:600;color:var(--muted);text-align:left}
+.experiment .pairtable td{font:14px/1.5 var(--mono)}
+.experiment .transitions .pairtable td{font:500 28px/1.2 var(--title);vertical-align:middle;padding:11px 10px}
+.experiment .transitions td:first-child{font:550 15px/1.5 var(--sans)}
+.experiment .transitions tr:first-child td:last-child,.experiment .transitions tr:last-child td:nth-child(2){background:var(--source);color:var(--green);font-weight:650}
+.experiment .transitions .pairtable{margin:0}
+.experiment details{margin-top:20px}
+@media(max-width:640px){
+ .experiment{padding-top:19px}
+ .experiment h1{font-size:30px}
+ .experiment .audit-delta{font-size:16px}
+ .experiment .pairtable thead th{font-size:11px}
+ .experiment .pairtable tr>*{padding:8px 3px}
+ .experiment .pairtable td{font-size:12px}
+ .experiment .transitions .pairtable td{font-size:22px}
+ .experiment .transitions .pairtable td:first-child{font-size:13px}
+}
+
+.reconciliation pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--source);padding:1em;font:13px/1.6 var(--mono);max-height:32rem;overflow:auto}
+.reconciliation .audit-head{margin-bottom:13px}
+.reconciliation .audit-delta{margin-bottom:0}
+.reconciliation .pairtable{margin:10px 0 15px}
+.reconciliation .checks-grid thead th:first-child{width:26%}
+.reconciliation .checks-grid thead th:nth-child(2){width:12%}
+.reconciliation .checks-grid thead th:nth-child(3),.reconciliation .checks-grid thead th:nth-child(4){width:15%}
+.reconciliation .checks-grid th:last-child,.reconciliation .checks-grid td:last-child{width:32%}
+.reconciliation .checks-grid td:nth-child(n+2){font-family:var(--sans)}
+.reconciliation details summary{cursor:pointer}
+@media(max-width:740px){
+ .reconciliation .pairtable,.reconciliation .pairtable tbody{display:block}
+ .reconciliation .pairtable thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ .reconciliation .pairtable tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}
+ .reconciliation .pairtable tbody tr>td{display:grid;grid-template-columns:32% minmax(0,1fr);gap:12px;border:0;width:100%;padding:2px 0;font-size:13px}
+ .reconciliation .pairtable td:before{content:attr(data-field);font:12px/1.5 var(--sans);color:var(--muted)}
+ .reconciliation .checks-grid .pairtable tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;padding:10px 0}
+ .reconciliation .checks-grid .pairtable tbody tr>td{display:block;width:auto;grid-column:1/-1}
+ .reconciliation .checks-grid .pairtable tbody tr>td:first-child{font-weight:bold}
+ .reconciliation .checks-grid .pairtable tbody tr>td:nth-child(3){grid-column:1}
+ .reconciliation .checks-grid .pairtable tbody tr>td:nth-child(4){grid-column:2}
+ .reconciliation .checks-grid .pairtable td:before{margin-right:8px}
+}
+@media print{.reconciliation pre{max-height:none;overflow:visible}}
+</style></head><body><main>
+<header><div class="brand"><svg viewBox="0 0 38 34" width="38" height="34" aria-hidden="true"><path d="M1 3h23v28H1z M7 10h10M7 16h8M7 22h10" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M15 16l7 7L36 6" fill="none" stroke="var(--red)" stroke-width="3.8"/></svg><strong>Evidence-First Replies</strong></div>
+<div class="mode">演示报告</div></header><div class="experiment reconciliation"><section class="audit-head"><small>SQL 核验</small><h1>候选通过复查</h1><p class="audit-delta">原查询通过 1/5 项检查 · 候选通过 5/5 项</p></section><p>3 个测试 · 2 个保留样例</p><p>仅在内存中复查，没有另存 SQL 文件。</p><div class="checks-grid"><table class="pairtable"><thead><tr><th scope="col">样例</th><th scope="col">阶段</th><th scope="col">原始</th><th scope="col">候选</th><th scope="col">原始差异</th></tr></thead><tbody><tr><td data-field="样例">same_month</td><td data-field="阶段">测试</td><td data-field="原始">相符</td><td data-field="候选">相符</td><td data-field="原始差异">—</td></tr><tr><td data-field="样例">ordered_in_january</td><td data-field="阶段">测试</td><td data-field="原始">不符</td><td data-field="候选">相符</td><td data-field="原始差异">缺少 1</td></tr><tr><td data-field="样例">case_sensitive_bin</td><td data-field="阶段">测试</td><td data-field="原始">不符</td><td data-field="候选">相符</td><td data-field="原始差异">多出 1</td></tr><tr><td data-field="样例">month_end</td><td data-field="阶段">保留</td><td data-field="原始">不符</td><td data-field="候选">相符</td><td data-field="原始差异">缺少 1 · 多出 2 · 仅位置变化 1</td></tr><tr><td data-field="样例">not_shipped</td><td data-field="阶段">保留</td><td data-field="原始">不符</td><td data-field="候选">相符</td><td data-field="原始差异">多出 1</td></tr></tbody></table></div><h2>失败样例 · ordered_in_january</h2><p>输入表 · parcels</p><table class="pairtable"><thead><tr><th scope="col">parcel</th><th scope="col">ordered_on</th><th scope="col">shipped_on</th><th scope="col">bin</th><th scope="col">units</th></tr></thead><tbody><tr><td data-field="parcel">&quot;B01&quot;</td><td data-field="ordered_on">&quot;2025-01-31&quot;</td><td data-field="shipped_on">&quot;2025-02-01&quot;</td><td data-field="bin">&quot;cold-b&quot;</td><td data-field="units">7</td></tr></tbody></table><table class="pairtable"><thead><tr><th scope="col">键</th><th scope="col">列</th><th scope="col">参考</th><th scope="col">实际</th><th scope="col">行号 参考/实际</th></tr></thead><tbody><tr><td data-field="键">[&quot;B01&quot;]</td><td data-field="列">缺少</td><td data-field="参考">[&quot;B01&quot;, 7]</td><td data-field="实际">—</td><td data-field="行号 参考/实际">1 / –</td></tr></tbody></table><p>仅展示部分证据。行号从首条数据开始。</p><h2>选中的修改</h2><table class="pairtable"><thead><tr><th scope="col">行号</th><th scope="col">规则</th><th scope="col">修改前</th><th scope="col">修改后</th></tr></thead><tbody><tr><td data-field="行号">3</td><td data-field="规则">日期字段</td><td data-field="修改前">p.ordered_on</td><td data-field="修改后">p.shipped_on</td></tr><tr><td data-field="行号">4</td><td data-field="规则">保留大小写</td><td data-field="修改前">LOWER(p.bin)</td><td data-field="修改后">p.bin</td></tr></tbody></table><pre>SELECT p.parcel, p.units
+FROM parcels AS p
+WHERE p.shipped_on BETWEEN &#x27;2025-02-01&#x27; AND &#x27;2025-02-28&#x27;
+  AND p.bin GLOB &#x27;cold-*&#x27;
+ORDER BY p.parcel;
+</pre><details><summary>展开候选筛选记录（不含保留样例）</summary><table class="pairtable"><thead><tr><th scope="col">修改</th><th scope="col">未通过的样例</th></tr></thead><tbody><tr><td data-field="修改">日期字段</td><td data-field="未通过的样例">case_sensitive_bin</td></tr><tr><td data-field="修改">保留大小写</td><td data-field="未通过的样例">ordered_in_january</td></tr><tr><td data-field="修改">日期字段, 保留大小写</td><td data-field="未通过的样例">测试组通过</td></tr></tbody></table></details><details><summary>核验记录和输入摘要</summary><pre>{
+  &quot;kind&quot;: &quot;sql&quot;,
+  &quot;schema&quot;: 1,
+  &quot;status&quot;: &quot;mismatch&quot;,
+  &quot;demo&quot;: true,
+  &quot;plan_sha256&quot;: &quot;f69cd2f9037d0a708c26efa97f7f86fb4c1f16c8a13b59841dfcd26fe838bb09&quot;,
+  &quot;query_sha256&quot;: &quot;18b04ebfdcb6206dc24b29c48385673b2e2247780b073689bdedd9c1b688dd82&quot;,
+  &quot;query_file&quot;: &quot;shipping.sql&quot;,
+  &quot;engine&quot;: &quot;sqlite&quot;,
+  &quot;engine_version&quot;: &quot;3.55.0&quot;,
+  &quot;policy&quot;: {
+    &quot;keys&quot;: [
+      &quot;parcel&quot;
+    ],
+    &quot;ordered&quot;: true,
+    &quot;numeric&quot;: [],
+    &quot;abs_tol&quot;: &quot;0&quot;,
+    &quot;rel_tol&quot;: &quot;0&quot;
+  },
+  &quot;columns&quot;: [
+    &quot;parcel&quot;,
+    &quot;units&quot;
+  ],
+  &quot;tests&quot;: 3,
+  &quot;holdouts&quot;: 2,
+  &quot;counts&quot;: {
+    &quot;match&quot;: 1,
+    &quot;mismatch&quot;: 4,
+    &quot;unknown&quot;: 0
+  },
+  &quot;checks&quot;: [
+    {
+      &quot;name&quot;: &quot;same_month&quot;,
+      &quot;phase&quot;: &quot;test&quot;,
+      &quot;input_rows&quot;: 2,
+      &quot;sha256&quot;: &quot;1ec7bfd51466fffc2ee730e7b0cf89662d4d33ba600b5288d581cfe2137e83c3&quot;,
+      &quot;status&quot;: &quot;match&quot;,
+      &quot;comparison&quot;: {
+        &quot;expected_rows&quot;: 1,
+        &quot;actual_rows&quot;: 1,
+        &quot;policy&quot;: {
+          &quot;keys&quot;: [
+            &quot;parcel&quot;
+          ],
+          &quot;ordered&quot;: true,
+          &quot;numeric&quot;: [],
+          &quot;abs_tol&quot;: &quot;0&quot;,
+          &quot;rel_tol&quot;: &quot;0&quot;
+        },
+        &quot;position_mismatches&quot;: 0,
+        &quot;examples&quot;: [],
+        &quot;missing&quot;: 0,
+        &quot;extra&quot;: 0,
+        &quot;changed&quot;: 0,
+        &quot;moved_only&quot;: 0,
+        &quot;stationary&quot;: 1,
+        &quot;changed_cells&quot;: 0,
+        &quot;status&quot;: &quot;match&quot;,
+        &quot;reason&quot;: &quot;by_key&quot;,
+        &quot;shared&quot;: 1,
+        &quot;changed_by_field&quot;: {},
+        &quot;content_errors&quot;: 0
+      }
+    },
+    {
+      &quot;name&quot;: &quot;ordered_in_january&quot;,
+      &quot;phase&quot;: &quot;test&quot;,
+      &quot;input_rows&quot;: 1,
+      &quot;sha256&quot;: &quot;95cfe49ff3bba4a1ee50ff2a64e6211e5003343943a5265de0f2d02ad160d1fc&quot;,
+      &quot;status&quot;: &quot;mismatch&quot;,
+      &quot;comparison&quot;: {
+        &quot;expected_rows&quot;: 1,
+        &quot;actual_rows&quot;: 0,
+        &quot;policy&quot;: {
+          &quot;keys&quot;: [
+            &quot;parcel&quot;
+          ],
+          &quot;ordered&quot;: true,
+          &quot;numeric&quot;: [],
+          &quot;abs_tol&quot;: &quot;0&quot;,
+          &quot;rel_tol&quot;: &quot;0&quot;
+        },
+        &quot;position_mismatches&quot;: 1,
+        &quot;examples&quot;: [
+          {
+            &quot;kind&quot;: &quot;missing&quot;,
+            &quot;expected_row&quot;: 1,
+            &quot;expected&quot;: [
+              &quot;B01&quot;,
+              7
+            ],
+            &quot;truncated&quot;: false,
+            &quot;key&quot;: [
+              &quot;B01&quot;
+            ]
+          }
+        ],
+        &quot;missing&quot;: 1,
+        &quot;extra&quot;: 0,
+        &quot;changed&quot;: 0,
+        &quot;moved_only&quot;: 0,
+        &quot;stationary&quot;: 0,
+        &quot;changed_cells&quot;: 0,
+        &quot;status&quot;: &quot;mismatch&quot;,
+        &quot;reason&quot;: &quot;by_key&quot;,
+        &quot;shared&quot;: 0,
+        &quot;changed_by_field&quot;: {},
+        &quot;content_errors&quot;: 1
+      }
+    },
+    {
+      &quot;name&quot;: &quot;case_sensitive_bin&quot;,
+      &quot;phase&quot;: &quot;test&quot;,
+      &quot;input_rows&quot;: 1,
+      &quot;sha256&quot;: &quot;f55241c67bee2c0b9e3307d038642a95570b1187c690f5ea00ac2cbedf4a2c63&quot;,
+      &quot;status&quot;: &quot;mismatch&quot;,
+      &quot;comparison&quot;: {
+        &quot;expected_rows&quot;: 0,
+        &quot;actual_rows&quot;: 1,
+        &quot;policy&quot;: {
+          &quot;keys&quot;: [
+            &quot;parcel&quot;
+          ],
+          &quot;ordered&quot;: true,
+          &quot;numeric&quot;: [],
+          &quot;abs_tol&quot;: &quot;0&quot;,
+          &quot;rel_tol&quot;: &quot;0&quot;
+        },
+        &quot;position_mismatches&quot;: 1,
+        &quot;examples&quot;: [
+          {
+            &quot;kind&quot;: &quot;extra&quot;,
+            &quot;actual_row&quot;: 1,
+            &quot;actual&quot;: [
+              &quot;C01&quot;,
+              20
+            ],
+            &quot;truncated&quot;: false,
+            &quot;key&quot;: [
+              &quot;C01&quot;
+            ]
+          }
+        ],
+        &quot;missing&quot;: 0,
+        &quot;extra&quot;: 1,
+        &quot;changed&quot;: 0,
+        &quot;moved_only&quot;: 0,
+        &quot;stationary&quot;: 0,
+        &quot;changed_cells&quot;: 0,
+        &quot;status&quot;: &quot;mismatch&quot;,
+        &quot;reason&quot;: &quot;by_key&quot;,
+        &quot;shared&quot;: 0,
+        &quot;changed_by_field&quot;: {},
+        &quot;content_errors&quot;: 1
+      }
+    },
+    {
+      &quot;name&quot;: &quot;month_end&quot;,
+      &quot;phase&quot;: &quot;holdout&quot;,
+      &quot;input_rows&quot;: 4,
+      &quot;sha256&quot;: &quot;0cd5a920d814e345d3b03a0561a3412e0963303cb3b7403c06d7aaf47276807a&quot;,
+      &quot;status&quot;: &quot;mismatch&quot;,
+      &quot;comparison&quot;: {
+        &quot;expected_rows&quot;: 2,
+        &quot;actual_rows&quot;: 3,
+        &quot;policy&quot;: {
+          &quot;keys&quot;: [
+            &quot;parcel&quot;
+          ],
+          &quot;ordered&quot;: true,
+          &quot;numeric&quot;: [],
+          &quot;abs_tol&quot;: &quot;0&quot;,
+          &quot;rel_tol&quot;: &quot;0&quot;
+        },
+        &quot;position_mismatches&quot;: 3,
+        &quot;examples&quot;: [
+          {
+            &quot;kind&quot;: &quot;missing&quot;,
+            &quot;expected_row&quot;: 2,
+            &quot;expected&quot;: [
+              &quot;D03&quot;,
+              3
+            ],
+            &quot;truncated&quot;: false,
+            &quot;key&quot;: [
+              &quot;D03&quot;
+            ]
+          },
+          {
+            &quot;kind&quot;: &quot;extra&quot;,
+            &quot;actual_row&quot;: 1,
+            &quot;actual&quot;: [
+              &quot;D01&quot;,
+              1
+            ],
+            &quot;truncated&quot;: false,
+            &quot;key&quot;: [
+              &quot;D01&quot;
+            ]
+          },
+          {
+            &quot;kind&quot;: &quot;extra&quot;,
+            &quot;actual_row&quot;: 3,
+            &quot;actual&quot;: [
+              &quot;D04&quot;,
+              90
+            ],
+            &quot;truncated&quot;: false,
+            &quot;key&quot;: [
+              &quot;D04&quot;
+            ]
+          },
+          {
+            &quot;kind&quot;: &quot;moved&quot;,
+            &quot;key&quot;: [
+              &quot;D02&quot;
+            ],
+            &quot;expected_row&quot;: 1,
+            &quot;actual_row&quot;: 2
+          }
+        ],
+        &quot;missing&quot;: 1,
+        &quot;extra&quot;: 2,
+        &quot;changed&quot;: 0,
+        &quot;moved_only&quot;: 1,
+        &quot;stationary&quot;: 0,
+        &quot;changed_cells&quot;: 0,
+        &quot;status&quot;: &quot;mismatch&quot;,
+        &quot;reason&quot;: &quot;by_key&quot;,
+        &quot;shared&quot;: 1,
+        &quot;changed_by_field&quot;: {},
+        &quot;content_errors&quot;: 3
+      }
+    },
+    {
+      &quot;name&quot;: &quot;not_shipped&quot;,
+      &quot;phase&quot;: &quot;holdout&quot;,
+      &quot;input_rows&quot;: 1,
+      &quot;sha256&quot;: &quot;baf14a6d13f1fb791ae5bddb388af9471eb72520929cc285e77bfe7c0f7ac282&quot;,
+      &quot;status&quot;: &quot;mismatch&quot;,
+      &quot;comparison&quot;: {
+        &quot;expected_rows&quot;: 0,
+        &quot;actual_rows&quot;: 1,
+        &quot;policy&quot;: {
+          &quot;keys&quot;: [
+            &quot;parcel&quot;
+          ],
+          &quot;ordered&quot;: true,
+          &quot;numeric&quot;: [],
+          &quot;abs_tol&quot;: &quot;0&quot;,
+          &quot;rel_tol&quot;: &quot;0&quot;
+        },
+        &quot;position_mismatches&quot;: 1,
+        &quot;examples&quot;: [
+          {
+            &quot;kind&quot;: &quot;extra&quot;,
+            &quot;actual_row&quot;: 1,
+            &quot;actual&quot;: [
+              &quot;E01&quot;,
+              13
+            ],
+            &quot;truncated&quot;: false,
+            &quot;key&quot;: [
+              &quot;E01&quot;
+            ]
+          }
+        ],
+        &quot;missing&quot;: 0,
+        &quot;extra&quot;: 1,
+        &quot;changed&quot;: 0,
+        &quot;moved_only&quot;: 0,
+        &quot;stationary&quot;: 0,
+        &quot;changed_cells&quot;: 0,
+        &quot;status&quot;: &quot;mismatch&quot;,
+        &quot;reason&quot;: &quot;by_key&quot;,
+        &quot;shared&quot;: 0,
+        &quot;changed_by_field&quot;: {},
+        &quot;content_errors&quot;: 1
+      }
+    }
+  ],
+  &quot;witness&quot;: {
+    &quot;case&quot;: &quot;ordered_in_january&quot;,
+    &quot;input_rows&quot;: 1,
+    &quot;reason&quot;: &quot;by_key&quot;,
+    &quot;examples&quot;: [
+      {
+        &quot;kind&quot;: &quot;missing&quot;,
+        &quot;expected_row&quot;: 1,
+        &quot;expected&quot;: [
+          &quot;B01&quot;,
+          7
+        ],
+        &quot;truncated&quot;: false,
+        &quot;key&quot;: [
+          &quot;B01&quot;
+        ]
+      }
+    ],
+    &quot;tables&quot;: {
+      &quot;parcels&quot;: [
+        [
+          &quot;B01&quot;,
+          &quot;2025-01-31&quot;,
+          &quot;2025-02-01&quot;,
+          &quot;cold-b&quot;,
+          7
+        ]
+      ]
+    },
+    &quot;schema&quot;: {
+      &quot;parcels&quot;: {
+        &quot;parcel&quot;: &quot;TEXT&quot;,
+        &quot;ordered_on&quot;: &quot;DATE&quot;,
+        &quot;shipped_on&quot;: &quot;DATE&quot;,
+        &quot;bin&quot;: &quot;TEXT&quot;,
+        &quot;units&quot;: &quot;INTEGER&quot;
+      }
+    },
+    &quot;expected&quot;: [
+      [
+        &quot;B01&quot;,
+        7
+      ]
+    ]
+  },
+  &quot;repair&quot;: {
+    &quot;status&quot;: &quot;verified&quot;,
+    &quot;mode&quot;: &quot;search&quot;,
+    &quot;attempts&quot;: [
+      {
+        &quot;edits&quot;: [
+          {
+            &quot;rule&quot;: &quot;date_field&quot;,
+            &quot;line&quot;: 3,
+            &quot;old&quot;: &quot;p.ordered_on&quot;,
+            &quot;new&quot;: &quot;p.shipped_on&quot;
+          }
+        ],
+        &quot;counts&quot;: {
+          &quot;match&quot;: 2,
+          &quot;mismatch&quot;: 1,
+          &quot;unknown&quot;: 0
+        },
+        &quot;failed&quot;: [
+          &quot;case_sensitive_bin&quot;
+        ],
+        &quot;sha256&quot;: &quot;adc39f67b093f549249d3efb39630c6aa05a1c910656150d95df0f91d75f3842&quot;
+      },
+      {
+        &quot;edits&quot;: [
+          {
+            &quot;rule&quot;: &quot;preserve_case&quot;,
+            &quot;line&quot;: 4,
+            &quot;old&quot;: &quot;LOWER(p.bin)&quot;,
+            &quot;new&quot;: &quot;p.bin&quot;
+          }
+        ],
+        &quot;counts&quot;: {
+          &quot;match&quot;: 2,
+          &quot;mismatch&quot;: 1,
+          &quot;unknown&quot;: 0
+        },
+        &quot;failed&quot;: [
+          &quot;ordered_in_january&quot;
+        ],
+        &quot;sha256&quot;: &quot;b2572d1611f788e550972a1ca6c2a75a83999fe07b9431a389f71cf73520ff9d&quot;
+      },
+      {
+        &quot;edits&quot;: [
+          {
+            &quot;rule&quot;: &quot;date_field&quot;,
+            &quot;line&quot;: 3,
+            &quot;old&quot;: &quot;p.ordered_on&quot;,
+            &quot;new&quot;: &quot;p.shipped_on&quot;
+          },
+          {
+            &quot;rule&quot;: &quot;preserve_case&quot;,
+            &quot;line&quot;: 4,
+            &quot;old&quot;: &quot;LOWER(p.bin)&quot;,
+            &quot;new&quot;: &quot;p.bin&quot;
+          }
+        ],
+        &quot;counts&quot;: {
+          &quot;match&quot;: 3,
+          &quot;mismatch&quot;: 0,
+          &quot;unknown&quot;: 0
+        },
+        &quot;failed&quot;: [],
+        &quot;sha256&quot;: &quot;2ce952df322c1386f977fcb2b379ea504b4c9ac5ff38422a877e3cd6701c7597&quot;
+      }
+    ],
+    &quot;available_edits&quot;: 2,
+    &quot;selected&quot;: {
+      &quot;edits&quot;: [
+        {
+          &quot;rule&quot;: &quot;date_field&quot;,
+          &quot;line&quot;: 3,
+          &quot;old&quot;: &quot;p.ordered_on&quot;,
+          &quot;new&quot;: &quot;p.shipped_on&quot;
+        },
+        {
+          &quot;rule&quot;: &quot;preserve_case&quot;,
+          &quot;line&quot;: 4,
+          &quot;old&quot;: &quot;LOWER(p.bin)&quot;,
+          &quot;new&quot;: &quot;p.bin&quot;
+        }
+      ],
+      &quot;counts&quot;: {
+        &quot;match&quot;: 3,
+        &quot;mismatch&quot;: 0,
+        &quot;unknown&quot;: 0
+      },
+      &quot;failed&quot;: [],
+      &quot;sha256&quot;: &quot;2ce952df322c1386f977fcb2b379ea504b4c9ac5ff38422a877e3cd6701c7597&quot;
+    },
+    &quot;checks&quot;: [
+      {
+        &quot;name&quot;: &quot;same_month&quot;,
+        &quot;phase&quot;: &quot;test&quot;,
+        &quot;input_rows&quot;: 2,
+        &quot;sha256&quot;: &quot;1ec7bfd51466fffc2ee730e7b0cf89662d4d33ba600b5288d581cfe2137e83c3&quot;,
+        &quot;status&quot;: &quot;match&quot;,
+        &quot;comparison&quot;: {
+          &quot;expected_rows&quot;: 1,
+          &quot;actual_rows&quot;: 1,
+          &quot;policy&quot;: {
+            &quot;keys&quot;: [
+              &quot;parcel&quot;
+            ],
+            &quot;ordered&quot;: true,
+            &quot;numeric&quot;: [],
+            &quot;abs_tol&quot;: &quot;0&quot;,
+            &quot;rel_tol&quot;: &quot;0&quot;
+          },
+          &quot;position_mismatches&quot;: 0,
+          &quot;examples&quot;: [],
+          &quot;missing&quot;: 0,
+          &quot;extra&quot;: 0,
+          &quot;changed&quot;: 0,
+          &quot;moved_only&quot;: 0,
+          &quot;stationary&quot;: 1,
+          &quot;changed_cells&quot;: 0,
+          &quot;status&quot;: &quot;match&quot;,
+          &quot;reason&quot;: &quot;by_key&quot;,
+          &quot;shared&quot;: 1,
+          &quot;changed_by_field&quot;: {},
+          &quot;content_errors&quot;: 0
+        }
+      },
+      {
+        &quot;name&quot;: &quot;ordered_in_january&quot;,
+        &quot;phase&quot;: &quot;test&quot;,
+        &quot;input_rows&quot;: 1,
+        &quot;sha256&quot;: &quot;95cfe49ff3bba4a1ee50ff2a64e6211e5003343943a5265de0f2d02ad160d1fc&quot;,
+        &quot;status&quot;: &quot;match&quot;,
+        &quot;comparison&quot;: {
+          &quot;expected_rows&quot;: 1,
+          &quot;actual_rows&quot;: 1,
+          &quot;policy&quot;: {
+            &quot;keys&quot;: [
+              &quot;parcel&quot;
+            ],
+            &quot;ordered&quot;: true,
+            &quot;numeric&quot;: [],
+            &quot;abs_tol&quot;: &quot;0&quot;,
+            &quot;rel_tol&quot;: &quot;0&quot;
+          },
+          &quot;position_mismatches&quot;: 0,
+          &quot;examples&quot;: [],
+          &quot;missing&quot;: 0,
+          &quot;extra&quot;: 0,
+          &quot;changed&quot;: 0,
+          &quot;moved_only&quot;: 0,
+          &quot;stationary&quot;: 1,
+          &quot;changed_cells&quot;: 0,
+          &quot;status&quot;: &quot;match&quot;,
+          &quot;reason&quot;: &quot;by_key&quot;,
+          &quot;shared&quot;: 1,
+          &quot;changed_by_field&quot;: {},
+          &quot;content_errors&quot;: 0
+        }
+      },
+      {
+        &quot;name&quot;: &quot;case_sensitive_bin&quot;,
+        &quot;phase&quot;: &quot;test&quot;,
+        &quot;input_rows&quot;: 1,
+        &quot;sha256&quot;: &quot;f55241c67bee2c0b9e3307d038642a95570b1187c690f5ea00ac2cbedf4a2c63&quot;,
+        &quot;status&quot;: &quot;match&quot;,
+        &quot;comparison&quot;: {
+          &quot;expected_rows&quot;: 0,
+          &quot;actual_rows&quot;: 0,
+          &quot;policy&quot;: {
+            &quot;keys&quot;: [
+              &quot;parcel&quot;
+            ],
+            &quot;ordered&quot;: true,
+            &quot;numeric&quot;: [],
+            &quot;abs_tol&quot;: &quot;0&quot;,
+            &quot;rel_tol&quot;: &quot;0&quot;
+          },
+          &quot;position_mismatches&quot;: 0,
+          &quot;examples&quot;: [],
+          &quot;missing&quot;: 0,
+          &quot;extra&quot;: 0,
+          &quot;changed&quot;: 0,
+          &quot;moved_only&quot;: 0,
+          &quot;stationary&quot;: 0,
+          &quot;changed_cells&quot;: 0,
+          &quot;status&quot;: &quot;match&quot;,
+          &quot;reason&quot;: &quot;by_key&quot;,
+          &quot;shared&quot;: 0,
+          &quot;changed_by_field&quot;: {},
+          &quot;content_errors&quot;: 0
+        }
+      },
+      {
+        &quot;name&quot;: &quot;month_end&quot;,
+        &quot;phase&quot;: &quot;holdout&quot;,
+        &quot;input_rows&quot;: 4,
+        &quot;sha256&quot;: &quot;0cd5a920d814e345d3b03a0561a3412e0963303cb3b7403c06d7aaf47276807a&quot;,
+        &quot;status&quot;: &quot;match&quot;,
+        &quot;comparison&quot;: {
+          &quot;expected_rows&quot;: 2,
+          &quot;actual_rows&quot;: 2,
+          &quot;policy&quot;: {
+            &quot;keys&quot;: [
+              &quot;parcel&quot;
+            ],
+            &quot;ordered&quot;: true,
+            &quot;numeric&quot;: [],
+            &quot;abs_tol&quot;: &quot;0&quot;,
+            &quot;rel_tol&quot;: &quot;0&quot;
+          },
+          &quot;position_mismatches&quot;: 0,
+          &quot;examples&quot;: [],
+          &quot;missing&quot;: 0,
+          &quot;extra&quot;: 0,
+          &quot;changed&quot;: 0,
+          &quot;moved_only&quot;: 0,
+          &quot;stationary&quot;: 2,
+          &quot;changed_cells&quot;: 0,
+          &quot;status&quot;: &quot;match&quot;,
+          &quot;reason&quot;: &quot;by_key&quot;,
+          &quot;shared&quot;: 2,
+          &quot;changed_by_field&quot;: {},
+          &quot;content_errors&quot;: 0
+        }
+      },
+      {
+        &quot;name&quot;: &quot;not_shipped&quot;,
+        &quot;phase&quot;: &quot;holdout&quot;,
+        &quot;input_rows&quot;: 1,
+        &quot;sha256&quot;: &quot;baf14a6d13f1fb791ae5bddb388af9471eb72520929cc285e77bfe7c0f7ac282&quot;,
+        &quot;status&quot;: &quot;match&quot;,
+        &quot;comparison&quot;: {
+          &quot;expected_rows&quot;: 0,
+          &quot;actual_rows&quot;: 0,
+          &quot;policy&quot;: {
+            &quot;keys&quot;: [
+              &quot;parcel&quot;
+            ],
+            &quot;ordered&quot;: true,
+            &quot;numeric&quot;: [],
+            &quot;abs_tol&quot;: &quot;0&quot;,
+            &quot;rel_tol&quot;: &quot;0&quot;
+          },
+          &quot;position_mismatches&quot;: 0,
+          &quot;examples&quot;: [],
+          &quot;missing&quot;: 0,
+          &quot;extra&quot;: 0,
+          &quot;changed&quot;: 0,
+          &quot;moved_only&quot;: 0,
+          &quot;stationary&quot;: 0,
+          &quot;changed_cells&quot;: 0,
+          &quot;status&quot;: &quot;match&quot;,
+          &quot;reason&quot;: &quot;by_key&quot;,
+          &quot;shared&quot;: 0,
+          &quot;changed_by_field&quot;: {},
+          &quot;content_errors&quot;: 0
+        }
+      }
+    ],
+    &quot;counts&quot;: {
+      &quot;match&quot;: 5,
+      &quot;mismatch&quot;: 0,
+      &quot;unknown&quot;: 0
+    },
+    &quot;sql&quot;: &quot;SELECT p.parcel, p.units\nFROM parcels AS p\nWHERE p.shipped_on BETWEEN &#x27;2025-02-01&#x27; AND &#x27;2025-02-28&#x27;\n  AND p.bin GLOB &#x27;cold-*&#x27;\nORDER BY p.parcel;\n&quot;,
+    &quot;sha256&quot;: &quot;2ce952df322c1386f977fcb2b379ea504b4c9ac5ff38422a877e3cd6701c7597&quot;,
+    &quot;regressions&quot;: []
+  }
+}</pre></details></div>
+<footer><span>结论只适用于本次输入和核验规则，其他输入仍可能产生不同结果。</span><code>EFR 0.4.0</code></footer>
+</main></body></html>

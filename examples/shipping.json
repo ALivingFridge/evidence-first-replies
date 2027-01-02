@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "engine": "sqlite",
+  "query": "shipping.sql",
+  "schema": {
+    "parcels": {
+      "parcel": "TEXT",
+      "ordered_on": "DATE",
+      "shipped_on": "DATE",
+      "bin": "TEXT",
+      "units": "INTEGER"
+    }
+  },
+  "columns": ["parcel", "units"],
+  "key": ["parcel"],
+  "cases": [
+    {
+      "name": "same_month",
+      "tables": {"parcels": [
+        ["A01", "2025-02-02", "2025-02-04", "cold-a", 25],
+        ["A02", "2025-01-24", "2025-01-26", "cold-b", 8]
+      ]},
+      "expected": [["A01", 25]]
+    },
+    {
+      "name": "ordered_in_january",
+      "tables": {"parcels": [
+        ["B01", "2025-01-31", "2025-02-01", "cold-b", 7]
+      ]},
+      "expected": [["B01", 7]]
+    },
+    {
+      "name": "case_sensitive_bin",
+      "tables": {"parcels": [
+        ["C01", "2025-02-02", "2025-02-03", "Cold-a", 20]
+      ]},
+      "expected": []
+    },
+    {
+      "name": "month_end",
+      "phase": "holdout",
+      "tables": {"parcels": [
+        ["D01", "2025-02-27", "2025-03-01", "cold-z", 1],
+        ["D03", "2025-01-30", "2025-02-28", "cold-z", 3],
+        ["D02", "2025-02-01", "2025-02-02", "cold-y", 2],
+        ["D04", "2025-02-01", "2025-02-02", "COLD-y", 90]
+      ]},
+      "expected": [["D02", 2], ["D03", 3]]
+    },
+    {
+      "name": "not_shipped",
+      "phase": "holdout",
+      "tables": {"parcels": [
+        ["E01", "2025-02-25", null, "cold-z", 13]
+      ]},
+      "expected": []
+    }
+  ]
+}

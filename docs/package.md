@@ -1,31 +1,20 @@
 # Evidence-First Replies
 
-Verify a saved presentation, workbook, document or ZIP against explicit source records. Run checks offline on macOS or Linux with Python 3.10 or newer.
-
-## Try a real file check
+Trace reading claims to the text and images returned at the time. Check trusted SQL queries against fixtures, compare CSV or JSON results, audit paired records and verify saved Office files. All demonstrations use bundled synthetic data. Python 3.10+ on macOS or Linux.
 
 ```sh
+efr reading --demo
+efr sql --demo
+efr paired --demo
 efr demo
-efr demo --html review.html
-efr demo --lang zh
 ```
 
-The demo reads a small presentation and a CSV bundled with the wheel. North has a stale embedded cell. For West the chart and its workbook both say 19 while the ledger says 16. The demo exits 0 when it finds both planted errors.
+The reading example checks a six-line return against an eight-line source. Later returns are recorded separately. A receipt cannot establish comprehension. PDF extraction uses the optional `pdf` extra.
 
-For your own editable chart and CSV, choose the key, numeric column and slide.
+The shipping query uses the wrong date and folds case. Separate counterexamples expose each defect. The best supported edit must also pass the holdouts. Use `--write-new name.sql` to request a rechecked copy.
 
-```sh
-efr chart report.pptx ledger.csv Site Units --slide 1
-efr probe handoff.zip --text
-efr --help
-```
+`efr diff --demo` deliberately exits 1 with a cell mismatch. For your own inputs use `efr diff expected.csv actual.csv --key id --text`. The `--redact` option limits HTML only.
 
-ZIP reports distinguish Office files whose structure was read from members
-that were only listed, unsupported or unreadable. Use `efr copies` with a
-manifest for byte comparisons.
+SQLite fixtures require no extra packages. Optional extras support DuckDB snapshot checks and Office repair. Run reviewed SQL only. The checker is intended for trusted local data.
 
-Use `--json` for full machine-readable results and `--text` to force a terminal summary. Regular checks exit 1 for a mismatch and 2 when evidence is missing or ambiguous. The optional `repair` extra enables explicit, new-file-only repairs. Review private files locally. `--redact` limits HTML only.
-
-The CLI does not run a model, render Office documents, recalculate spreadsheets or confirm external submissions. The separate Skill and research data are available in the [project repository](https://github.com/ALivingFridge/evidence-first-replies).
-
-Maintained by ALivingFridge. MIT license.
+[Project](https://github.com/ALivingFridge/evidence-first-replies) · MIT · ALivingFridge

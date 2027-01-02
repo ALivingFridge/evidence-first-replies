@@ -26,15 +26,30 @@ jobs:
           "$RUNNER_TEMP/clean/bin/python" -IB -m unittest discover -s tests -v
       - name: Test installed CLI and optional repair
         run: |
-          python -m pip install '.[repair]'
+          python -m pip install '.[repair,pdf]'
           efr --version
           efr check examples/cells.json --root examples
           python -IB -m unittest discover -s tests -v
       - name: Verify the installed demo outside the checkout
         run: |
           cd "$RUNNER_TEMP"
+          efr reading --demo --json --html reading.html > reading.json
+          python -c 'import json; r=json.load(open("reading.json")); assert r["demo"]["verified"] and r["counts"]["gap"] == 2 and r["counts"]["conflict"] == 1'
+          test -s reading.html
           efr demo --json > demo.json
           python -c 'import json; r=json.load(open("demo.json")); assert r["demo"]["verified"] and r["counts"] == {"match":1, "mismatch":2, "unknown":0}'
           efr demo --html sample.html
           efr demo --lang zh --write-new corrected.pptx --html correction.html
           test -s sample.html && test -s corrected.pptx && test -s correction.html
+          efr paired --demo --expect paired=6 --expect changed=2 --html paired.html --json > paired.json
+          python -c 'import json; r=json.load(open("paired.json")); assert r["status"] == "complete" and r["counts"]["both_positive"] == 2'
+          test -s paired.html
+          efr sql --demo --write-new shipping-fixed.sql --json > sql.json
+          python -c 'import json; r=json.load(open("sql.json")); assert r["status"] == "mismatch" and r["repair"]["status"] == "saved" and r["repair"]["recheck"]["match"] == 5'
+          efr diff --demo --fix-column units --write-new corrected.csv --json > diff.json
+          python -c 'import json; r=json.load(open("diff.json")); assert r["repair"]["edited_cells"] == 1 and r["repair"]["recheck"]["status"] == "match"'
+      - name: Read-only DuckDB checks
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install '.[duckdb]'
+          python -IB -m unittest discover -s tests -p 'test_sql_checks.py' -k duckdb -v

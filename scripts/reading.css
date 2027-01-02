@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+:root{--ink:#202524;--hint:#525b59;--warm:#a73118;--line:#bcc4bc;--accent:#085f59}
+body{margin:0;color:var(--ink);background:#fbfbf7;font:16px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif}
+main{width:min(91%,820px);margin:48px auto 70px;overflow-wrap:anywhere}
+aside,small,summary{font-size:.84rem;color:var(--hint)}
+aside{border-top:4px solid var(--ink);padding-top:12px}
+h1,h2,blockquote{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif}
+h1{margin:34px 0 10px;font-size:clamp(32px,6vw,50px);line-height:1.15}
+h2{margin:55px 0 15px;font-size:1.56rem}
+p{margin:8px 0}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));margin:30px 0 16px;padding:14px 0;border-block:1px solid var(--ink);gap:8px;font-size:.9rem}
+.summary b{display:block;font-size:1.7rem;font-weight:550;font-variant-numeric:tabular-nums}
+nav,header{display:flex;gap:1rem;flex-wrap:wrap}
+header{justify-content:space-between;align-items:baseline;font-size:.9rem}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--warm)}
+.ref,code{font: .88rem/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
+.ref{display:inline-block;max-width:100%;vertical-align:baseline}
+article,section{border-top:1px solid var(--line);padding:22px 0 25px;scroll-margin:20px}
+section{font-size:.92rem}
+article:target,section:target{background:#fdf1ce;box-shadow:0 0 0 8px #fdf1ce}
+blockquote{font-size:1.36rem;line-height:1.45;margin:12px 0}
+.gap,.conflict{color:var(--warm)}
+.unknown,.mixed{color:#815306}
+.covered{color:var(--accent)}
+.edges{font-size:.9rem;color:var(--hint)}
+.anchor{border-left:2px solid var(--line);padding:4px 14px;margin:15px 0;color:var(--hint)}
+.anchor p{color:var(--ink)}
+summary{cursor:pointer}footer{margin-top:32px}
+@media(max-width:520px){main{margin-top:26px}.summary{grid-template-columns:repeat(3,1fr)}header{gap:.4rem}}
+@media print{article,section{break-inside:avoid}nav,footer{display:none}body{background:white;font-size:11pt}main{margin:0;width:100%}}

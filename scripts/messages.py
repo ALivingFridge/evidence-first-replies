@@ -1,6 +1,6 @@
 """Display strings for the public CLI. Never search-and-replace document data."""
 
-VERSION = "0.1.1"
+VERSION = "0.4.0"
 
 # Translate fixed diagnostics at the CLI boundary, never document text.
 EN = {

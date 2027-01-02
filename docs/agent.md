@@ -1,6 +1,6 @@
 # Project-scoped Codex Skill · 项目级安装
 
-The CLI and the Skill are separate. The wheel installs `efr` and a synthetic demo. The Skill provides instructions and seven verification modules for a file-capable agent. Installing one does not activate the other.
+The CLI and the Skill are separate. The wheel installs `efr` and synthetic demos. The Skill provides instructions and local verification scripts for a file-capable agent. Installing one does not activate the other.
 
 ## Try the Skill in a fresh repository
 
@@ -13,7 +13,21 @@ The CLI and the Skill are separate. The wheel installs `efr` and a synthetic dem
 .agents/skills/evidence-first-replies/
 ├── SKILL.md
 ├── LICENSE
+├── SECURITY.md
 ├── references/checks.md
+├── docs/reading.md
+├── examples/
+│   ├── field-note.txt
+│   ├── panels.json
+│   ├── reading-plan.json
+│   ├── reading-trace.jsonl
+│   ├── baseline.csv
+│   ├── treatment.csv
+│   ├── roster.csv
+│   ├── shipping.json
+│   ├── shipping.sql
+│   ├── observed.csv
+│   └── expected.csv
 └── scripts/
     ├── archive_guard.py
     ├── delivery.py
@@ -21,10 +35,25 @@ The CLI and the Skill are separate. The wheel installs `efr` and a synthetic dem
     ├── ooxml_evidence.py
     ├── ooxml_probe.py
     ├── ooxml_structure.py
-    └── quick.py
+    ├── paired.py
+    ├── quick.py
+    ├── reading.py
+    ├── reading_audit.py
+    ├── reading_log.py
+    ├── reading_sources.py
+    ├── result_io.py
+    ├── results.py
+    ├── sql_checks.py
+    ├── sql_edits.py
+    ├── sql_engine.py
+    └── table_diff.py
 ```
 
 Using the source instead of the ZIP? Copy just the files listed above, preserving their paths. The public CLI adds a presentation layer. The stand-alone Skill still uses its original script outputs, which can include Chinese diagnostics.
+
+## Check a reading claim
+
+From the Skill directory run `python3 -IB scripts/reading.py --demo`. The standalone command returns JSON. It reads a bundled, synthetic trace. With a real record, limit the investigation to the authorized log and sources. [Reading protocol](reading.md)
 
 ## Example request
 
@@ -42,6 +71,16 @@ python3 -IB "$SKILL_DIR/scripts/quick.py" chart dispatch.pptx ledger.csv Site Un
 ```
 
 Expect exit 1. North is 18/12/18, South is 24/24/24 and West is 19/19/16. The order is chart, embedded cell, then CSV. Compare the agent's response with those results. A successful local command does not prove that an agent loaded the Skill.
+
+The same Skill ZIP includes the paired checker. Run this separate example from the same shell.
+
+```sh
+python3 -IB "$SKILL_DIR/scripts/paired.py" --demo --expect changed=2
+```
+
+Expect JSON, exit 0, six paired IDs and two passes shared by the two conditions. For terminal summaries and HTML, use the [CLI](paired.md).
+
+From the same shell, run `python3 -IB "$SKILL_DIR/scripts/results.py" sql --demo`. The JSON separates the original four failures from five passing rechecks. Use `diff --demo` instead of `sql --demo` for a planted CSV mismatch (expected exit 1).
 
 ## 中文安装说明
 

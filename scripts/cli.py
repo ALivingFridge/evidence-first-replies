@@ -8,16 +8,24 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 if __package__:
-    from . import messages, terminal, receipt
+    from . import messages, terminal, receipt, paired, table_diff, sql_checks, reading
 else:
     sys.path.insert(0, str(HERE))
     import messages
     import terminal
     import receipt
+    import paired
+    import table_diff
+    import sql_checks
+    import reading
 
 
 COMMANDS = {
+    "reading": ("check returned text, figures and quote anchors before a claim", "核对声明前已返回的原文、图像和引文位置"),
     "demo": ("check a bundled presentation against its CSV ledger", "用内置 PPT 和 CSV 演示核验"),
+    "sql": ("check a SELECT, try edits and rerun separate cases", "核验查询、尝试有限修改并用保留样例复查"),
+    "diff": ("compare CSV or JSON tables and explain moved rows", "按行序和唯一键核对 CSV 或 JSON 表"),
+    "paired": ("audit two CSV selections by sample ID", "按样本编号核对两组实验记录"),
     "check": ("run a JSON verification plan", "按 JSON 清单核验"),
     "chart": ("compare an editable PowerPoint chart and its workbook with a CSV", "核对原生图表、内嵌工作簿与 CSV"),
     "form": ("compare a Word or PowerPoint file with its template and fields", "对照模板与字段核验 Word 或 PPT"),
@@ -59,9 +67,19 @@ def parse(argv):
         c = subs.add_parser(cmd, parents=[shared], help=tr(*desc), description=tr(*desc), allow_abbrev=False)
         if cmd in {"check", "chart", "form", "copies"}:
             c.add_argument("--root", default=".", help=tr("directory containing the inputs", "输入文件的根目录"))
-        if cmd not in {"copies", "probe"}:
+        if cmd not in {"copies", "probe", "paired", "sql", "diff", "reading"}:
             c.add_argument("--write-new", metavar="NEW_FILE", help=tr("save and recheck a corrected copy (requires lxml)", "另存修复副本并复查，需要 lxml"))
-        if cmd == "demo":
+        if cmd == "reading":
+            reading.arguments(c, tr)
+            c.epilog = tr("Try efr reading --demo", "试用 efr reading --demo --lang zh")
+        elif cmd in ("sql", "diff"):
+            (sql_checks if cmd == "sql" else table_diff).arguments(c, tr)
+            c.epilog = tr(f"Try efr {cmd} --demo", f"试用 efr {cmd} --demo --lang zh")
+        elif cmd == "paired":
+            paired.arguments(c, tr)
+            c.epilog = tr("Example  efr paired a.csv b.csv --id task --outcome passed",
+                          "示例  efr paired a.csv b.csv --id task --outcome passed")
+        elif cmd == "demo":
             c.epilog = tr("Exit 0 means the two planted errors were detected. No inputs are changed.",
                           "退出码 0 表示识别出两处预设差异。输入文件保持不变。")
         elif cmd == "check":
@@ -85,6 +103,8 @@ def parse(argv):
             c.add_argument("files", nargs="+", metavar="FILE")
             c.add_argument("--before", metavar="BASELINE", help=tr("baseline for one Office file", "单个 Office 文件的对照原稿"))
     a = p.parse_args(argv)
+    if a.cmd == "reading":
+        reading.validate(p, a)
     if getattr(a, "text", False) and getattr(a, "json", False):
         p.error(tr("choose --text or --json", "--text 和 --json 只能选一个"))
     if getattr(a, "redact", False) and not getattr(a, "html", None):
@@ -97,8 +117,7 @@ def parse(argv):
 
 
 def demo_root():
-    # Installed wheels carry only the three demo files. A checkout (including an
-    # editable install) uses the same files directly from examples/.
+    # The Office demo uses the same three files in wheels and source checkouts.
     root = HERE.parent / "examples" if HERE.name == "scripts" else HERE / "samples"
     for name, expected in SAMPLE.items():
         path = root / name
@@ -150,6 +169,12 @@ def confirm_demo(r):
 
 
 def evaluate(a):
+    if a.cmd == "reading":
+        return reading.evaluate(a)
+    if a.cmd in ("sql", "diff"):
+        return (sql_checks if a.cmd == "sql" else table_diff).evaluate(a)
+    if a.cmd == "paired":
+        return paired.evaluate(a)
     script, *args = engine_args(a)
     child = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(HERE / script), *args],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -194,13 +219,15 @@ def save_receipt(a, report, code):
             report["receipt"] = dict(status="unwritten", error=type(exc).__name__, message=message)
         else:
             report["html_issue"] = message
-        if is_probe or code == 0:
+        if is_probe or a.cmd == "reading" or code == 0:
             code = 3
     return code
 
 
 def main(argv=None):
     a = parse(sys.argv[1:] if argv is None else argv)
+    if a.cmd == "reading" and a.emit is not None:
+        return reading.output_units(a)
     try:
         report, code = evaluate(a)
     except (OSError, ValueError, RuntimeError) as exc:
@@ -209,7 +236,8 @@ def main(argv=None):
     if html is not None and "error" not in report:
         code = save_receipt(a, report, code)
     verbose = getattr(a, "json", False)
-    readable = getattr(a, "text", False) or (not verbose and (a.cmd == "demo" or sys.stdout.isatty()))
+    demo = a.cmd == "demo" or (a.cmd in ("paired", "diff", "sql", "reading") and a.demo)
+    readable = getattr(a, "text", False) or (not verbose and (demo or sys.stdout.isatty()))
     if readable:
         output = terminal.render(report, a.lang, html)
     else:

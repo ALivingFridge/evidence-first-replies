@@ -6,3 +6,8 @@
 
 *.png binary
 *.mp4 binary
+
+# Keep historical material in Git and out of source exports.
+research export-ignore
+tests/test_research.py export-ignore
+docs/assets/efr-demo.mp4 export-ignore

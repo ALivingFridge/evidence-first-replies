@@ -27,3 +27,13 @@ build/
 *.egg-info/
 !docs/assets/report.html
 !docs/assets/report.zh-CN.html
+!docs/assets/paired.html
+!docs/assets/paired.zh-CN.html
+!docs/assets/sql.html
+!docs/assets/sql.zh-CN.html
+*.jsonl
+*.pdf
+*.ledger.json
+!examples/reading-trace.jsonl
+!docs/assets/reading.html
+!docs/assets/reading.zh-CN.html

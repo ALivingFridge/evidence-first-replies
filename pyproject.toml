@@ -6,8 +6,8 @@ build-backend = "setuptools.build_meta"
 authors = [{name = "ALivingFridge"}]
 maintainers = [{name = "ALivingFridge"}]
 name = "evidence-first-replies"
-version = "0.1.1"
-description = "Offline checks for agent-generated Office documents and ZIP handoffs"
+version = "0.4.0"
+description = "Local reading receipts, quote anchors, SQL and table checks, paired results and Office verification"
 readme = "docs/package.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -16,6 +16,8 @@ classifiers = ["Operating System :: POSIX"]
 
 [project.optional-dependencies]
 repair = ["lxml>=5"]
+duckdb = ["duckdb>=1.5.3,<2"]
+pdf = ["pypdfium2>=5,<6"]
 
 [project.scripts]
 efr = "evidence_first_replies.cli:main"
@@ -26,8 +28,8 @@ packages = ["evidence_first_replies", "evidence_first_replies.samples"]
 package-dir = {evidence_first_replies = "scripts", "evidence_first_replies.samples" = "examples"}
 
 [tool.setuptools.package-data]
-evidence_first_replies = ["receipt.css"]
-"evidence_first_replies.samples" = ["check.json", "dispatch.pptx", "ledger.csv"]
+evidence_first_replies = ["receipt.css", "paired.css", "results.css", "reading.css"]
+"evidence_first_replies.samples" = ["check.json", "dispatch.pptx", "ledger.csv", "baseline.csv", "treatment.csv", "roster.csv", "shipping.json", "shipping.sql", "expected.csv", "observed.csv", "reading-plan.json", "reading-trace.jsonl", "field-note.txt", "panels.json"]
 
 [project.urls]
 Homepage = "https://github.com/ALivingFridge/evidence-first-replies"

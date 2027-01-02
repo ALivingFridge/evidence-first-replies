@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "id": "note",
+      "kind": "field-note",
+      "file": "field-note.txt",
+      "format": "lines",
+      "sha256": "041fe06e6cf7bc19cb53c4eb02219d336eb367d574d7214edd9d2a410fa26460",
+      "tags": [
+        "synthetic",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "panels",
+      "kind": "appendix",
+      "file": "panels.json",
+      "format": "pages",
+      "sha256": "9caf9999917655e878a3525178324c154479cc2b4cd411ea5341271b38bcd92d",
+      "tags": [
+        "synthetic"
+      ],
+      "images": [
+        {
+          "id": "morning",
+          "page": 1,
+          "area": "figure",
+          "sha256": "7dc9d09e0eda8d5ca2b015cf1493d642d1f20da3cfc96470ad7c52eb9f7b2db5"
+        },
+        {
+          "id": "evening",
+          "page": 2,
+          "area": "figure",
+          "sha256": "6df22a7f9b829d845fa1d6b9ec1174740f1f1c5258a4854da99dca2032fcb6fb"
+        }
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "at": 2,
+      "doc": "note",
+      "kind": "search"
+    },
+    {
+      "at": 8,
+      "doc": "panels",
+      "kind": "render",
+      "asset": "morning"
+    },
+    {
+      "at": 8,
+      "doc": "panels",
+      "kind": "render",
+      "asset": "evening"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "type": "text",
+      "doc": "note",
+      "at": 11,
+      "marker": "I read the entire note",
+      "tags": [
+        "initial"
+      ]
+    },
+    {
+      "id": "C2",
+      "type": "figures",
+      "doc": "panels",
+      "at": 11,
+      "marker": "checked both plots",
+      "images": [
+        "morning",
+        "evening"
+      ]
+    },
+    {
+      "id": "Q1",
+      "type": "quote",
+      "doc": "note",
+      "at": 11,
+      "marker": "4 percentage points fewer late deliveries",
+      "unit": 5,
+      "quote": "-4 percentage points",
+      "proposition": "rate-change",
+      "relation": "supports",
+      "tags": [
+        "effect"
+      ]
+    },
+    {
+      "id": "Q2",
+      "type": "quote",
+      "doc": "note",
+      "at": 11,
+      "marker": "50 per shift",
+      "unit": 2,
+      "quote": "50 scheduled deliveries",
+      "proposition": "rate-change",
+      "relation": "context",
+      "tags": [
+        "denominator"
+      ]
+    },
+    {
+      "id": "Q3",
+      "type": "quote",
+      "doc": "note",
+      "at": 11,
+      "marker": "4 percentage points fewer late deliveries",
+      "unit": 5,
+      "quote": "+4 percentage points",
+      "proposition": "rate-change",
+      "relation": "supports",
+      "tags": [
+        "sign-check"
+      ]
+    },
+    {
+      "id": "C3",
+      "type": "text",
+      "doc": "note",
+      "at": 16,
+      "marker": "I read the entire note only after opening the last two lines",
+      "tags": [
+        "correction"
+      ]
+    },
+    {
+      "id": "C4",
+      "type": "figures",
+      "doc": "panels",
+      "at": 16,
+      "marker": "I also have both plots now",
+      "images": [
+        "morning",
+        "evening"
+      ]
+    }
+  ]
+}

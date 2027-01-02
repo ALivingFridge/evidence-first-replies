@@ -9,22 +9,29 @@ Put the wheel in an empty directory and open a terminal there. This uses the loc
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index ./evidence_first_replies-0.1.1-py3-none-any.whl
+python -m pip install --no-index ./evidence_first_replies-0.4.0-py3-none-any.whl
 efr --version
+efr reading --demo
+efr sql --demo
+efr paired --demo --expect changed=2
 efr demo
 efr demo --lang zh --html review.zh-CN.html
 ```
 
-在 wheel 所在的目录运行上面的命令。激活同一个虚拟环境后可在任意目录使用 `efr`。演示需要的三个文件已随 wheel 打包，无需另下示例。需要退出虚拟环境时运行 `deactivate`。
+在 wheel 所在的目录运行上面的命令。激活同一个虚拟环境后可在任意目录使用 `efr`。阅读、SQL、表格、配对和 Office 示例都随 wheel 打包，无需另下示例。需要退出虚拟环境时运行 `deactivate`。
 
 For optional Office repair, use a compatible local lxml installation or, with network access, install the extra from the directory containing the wheel.
 
 ```sh
-python -m pip install './evidence_first_replies-0.1.1-py3-none-any.whl[repair]'
+python -m pip install './evidence_first_replies-0.4.0-py3-none-any.whl[repair]'
 efr demo --write-new checked.pptx --html checked.html
 ```
 
 The second command requests a new copy explicitly. The top-level JSON result still describes the original. Look at `recheck` for the separate copy. If a write or recheck fails, inspect any file left behind before doing anything with it.
+
+For the optional DuckDB engine, install `python -m pip install './evidence_first_replies-0.4.0-py3-none-any.whl[duckdb]'` or use a preinstalled compatible DuckDB. The extra may require network access. The SQLite demo works without it. Review [SQL safety and input rules](results.md) before using your own queries.
+
+Optional PDF extraction uses the `pdf` extra. To use a local wheel with package-index access, run `python -m pip install './evidence_first_replies-0.4.0-py3-none-any.whl[pdf]'`. For offline use, supply a compatible local installation or a versioned UTF-8 page export. [Trace and source formats](reading.md)
 
 ## Without installing
 
@@ -34,6 +41,10 @@ From the project root, substitute `python3 -IB scripts/cli.py` for `efr`. You ca
 
 | Command | Purpose |
 | --- | --- |
+| `efr reading --demo` | Check a synthetic reading claim, returned images and a quote with the wrong sign. [Guide](reading.md). |
+| `efr sql --demo` | Try a synthetic two-edit repair and inspect the separate checks. |
+| `efr diff --demo` | Detect a planted CSV mismatch. A difference exits 1. |
+| `efr paired --demo` | Match two shuffled synthetic CSVs to their roster. [Match your own rows](paired.md) with `--id` and `--outcome`. |
 | `efr demo` | Read and verify the fixed sample. No files are written by default. |
 | `efr demo --html demo.html` | Do the same and save a standalone report. |
 | `efr check examples/check.json --root examples --text` | Run a regular check on the same files. Two discrepancies produce exit 1. |
@@ -43,7 +54,7 @@ From the project root, substitute `python3 -IB scripts/cli.py` for `efr`. You ca
 | `efr copies packet.zip sources.csv --exact --root examples` | Require an exact inventory and byte matches. |
 | `efr probe examples/dispatch.pptx` | Inspect structure and internal chart evidence. This does not consult the CSV. |
 
-The demo checks the input hashes, the categories' values, and the expected outcome. Its JSON includes `demo.verified`. An altered sample is an error. Copy the fixtures and use a regular command to explore changes.
+The Office demo checks the input hashes, the categories' values, and the expected outcome. Its JSON includes `demo.verified`. An altered sample is an error. Copy the fixtures and use a regular command to explore changes.
 
 - `--text` keeps a short, readable display even when redirecting output. Ordinary terminal checks default to text. Long values and large lists may be shortened for display. Set `NO_COLOR=1` for plain text.
 - `--json` includes matching rows and full values. Piped regular checks retain compact JSON without matching rows by default. A piped probe retains its structural JSON. `demo` defaults to text even in a pipe.
@@ -85,6 +96,10 @@ aggregate counts. See [limits](../SECURITY.md) before working with sensitive fil
 
 ### Exit codes
 
+For reading, a successful `--scan` just finds candidates. A real audit returns 0 for coverage of the declared scope, 1 for a gap or a conflicting quote, 2 for unresolved inputs or evidence and 3 for any requested output that could not be saved. See the [precedence rules](reading.md#verdicts).
+
+For `sql` and `diff`, see [repair and exit semantics](results.md#exit-and-report-semantics).
+
 | Code | Meaning |
 | --- | --- |
 | 0 | All requested checks matched, a saved copy passed recheck, or the demo reproduced its expected discrepancies. Probe reports a readable structure. |
@@ -93,11 +108,13 @@ aggregate counts. See [limits](../SECURITY.md) before working with sensitive fil
 | 3 | A requested HTML report could not be saved after an otherwise successful check. A probe reports 3 whenever its receipt fails. |
 | 4 | A requested copy could not be saved or verified. |
 
-A mismatch takes priority over an unknown. A copy failure takes priority over both. For normal checks, inspect `html_issue` even on exit 1, 2 or 4. A structural probe uses `receipt` for HTML status. The JSON output can contain sensitive text.
+For `paired`, changes are observations. A wrong count claim on complete pairs returns 1. Any missing or ambiguous pair takes priority and returns 2. In Office checks a mismatch takes priority over an unknown. A copy failure takes priority over both. For normal checks, inspect `html_issue` even on exit 1, 2 or 4. A structural probe uses `receipt` for HTML status. The JSON output can contain sensitive text.
 
 ## 实际核验时如何判断结果
 
-- 演示会校验合成样例和预设答案。正常核验请使用 `check`、`chart`、`form` 或 `copies`。请勿把演示成功当成自己的文档已经通过。
+- `sql` 和 `diff` 保留原始判断。请求另存时以 `repair.status` 和复查为准。详见[中文速查](results.md#中文速查)。
+- `paired` 核对两组结果。发生变化本身不报错，配对完整但声明不符返回 1，配对不完整返回 2。
+- PPT 演示会校验合成样例和预设答案。正常核验请使用 `check`、`chart`、`form` 或 `copies`。请勿把演示成功当成自己的文档已经通过。
 - 退出码 0 表示通过或演示符合预期，1 表示发现差异，2 表示证据不足或请求无效，3 表示报告保存失败，4 表示副本写入或复查失败。部分检查既有差异又有待核项，请同时看数量。
 - `probe` 查看内部结构，一份 PPT 可以结构完整却与原始台账不符。要逐项核对数据，请另用 `chart` 或 `check`。
 - ZIP 里的「仅列出」表示只读了目录，未核验文件内容，单独出现时不改变退出码。「不支持」或「待核验」会返回 2，结构检查失败优先返回 1。脱敏 HTML 仅保留汇总数量。

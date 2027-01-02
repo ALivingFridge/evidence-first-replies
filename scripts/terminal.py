@@ -7,8 +7,12 @@ import sys
 import unicodedata
 
 if __package__:
+    from . import paired_view, result_view, reading_view
     from .messages import VERSION, status, MEMBER_LABELS, coverage_text, member_reason, probe_reason
 else:
+    import paired_view
+    import result_view
+    import reading_view
     from messages import VERSION, status, MEMBER_LABELS, coverage_text, member_reason, probe_reason
 
 
@@ -102,15 +106,30 @@ def render(report, lang, html_path=None):
     def clip(value):
         s = visible(value)
         return s if len(s) < 150 else s[:146] + " …"
-    demo = report.get("demo", {}).get("verified", False)
+    paired = report.get("kind") == "paired"
+    results = report.get("kind") in ("diff", "sql")
+    demo = not (paired or results) and report.get("demo", {}).get("verified", False)
     heading = "Evidence-First Replies  " + VERSION
+    reading = report.get("kind") == "reading"
+    if reading:
+        heading += tr("   /   READING", "   /   阅读核验")
+    if results:
+        heading += "   /   " + report["kind"].upper()
+    if paired:
+        heading += tr("   /   PAIRED", "   /   配对核验")
     if demo:
         heading += tr("   /   DEMO", "   /   演示")
     lines = [ink(heading, "title"), ""]
     if "error" in report:
         lines.append(ink(tr("Unable to verify", "无法核验"), "unknown") + "  " + clip(report["error"]))
         return "\n".join(lines)
-    if "files" in report:
+    if reading:
+        lines.extend(reading_view.plain(report, lang, visible))
+    elif results:
+        lines.extend(result_view.plain(report, lang, visible))
+    elif paired:
+        lines.extend(paired_view.plain(report, lang, visible))
+    elif "files" in report:
         for filename, node in probe_files(report):
             label = status(node["level"], lang)
             if "coverage" in node and node["level"] == "ok":

@@ -2,6 +2,29 @@
 
 Use Python 3.10+ and run from the task directory. Set SKILL_DIR to this package. Reading uses the standard library. To create a corrected Office copy, lxml is required. Nothing goes online.
 
+## Reading receipts
+
+From the Skill root run `python3 -IB scripts/reading.py --demo`. Check `C1.before` for 6/8 lines and `C2.before` for one image. `Q3` must report a conflicting quote. For a regular audit, use `python3 -IB scripts/reading.py examples/reading-plan.json --log examples/reading-trace.jsonl` and expect exit 1. [Reading format and limits](../docs/reading.md)
+
+## SQL and table checks
+
+From the Skill root run `python3 -IB scripts/results.py sql --demo` to inspect a synthetic repair. The script returns JSON. Use `python3 -IB scripts/results.py diff expected.csv observed.csv --key item` for authoritative and observed tables. Order is checked by default. Separate missing or extra keys, changed values and rows that moved. Use `--ignore-order` only if order has no meaning.
+
+A SQL plan contains `version` 1, `engine`, a sibling `query` filename, typed `schema`, output `columns`, optional `key` and `cases`. See `examples/shipping.json`. Trust and review the query and input before execution. Start with `python3 -IB scripts/results.py sql plan.json`, then add `--search` for bounded edits or `--candidate another.sql` for a supplied alternative. Test failures drive selection. Holdouts can reject a selection. A new file requires explicit authorization and `--write-new fresh.sql`. Check `repair.status` and `repair.recheck`. A checker without a reference cannot certify business intent. Do not infer general accuracy from replay.
+
+## Paired results
+
+From the Skill root, try `python3 -IB scripts/paired.py --demo --expect changed=2`. For two real tables, use the following pattern with absolute paths or paths relative to your working directory.
+
+```sh
+python3 -IB scripts/paired.py before.csv after.csv --id task --identity sample \
+  --outcome passed --roster plan.csv --expect paired=30
+```
+
+Repeat `--id` for composite keys. Use `--left-where arm=B --right-where arm=C` with one long table or `--right-outcome another_column` with a wide table. Use `--positive` and `--negative` for labels other than 1 and 0. Use `--missing NA` to declare an additional unscored value. Use `--coverage-only` to check presence when label meanings differ. A separate plan detects keys missing on both sides. Only use `--identity` for stable fields present in all supplied tables.
+
+The script prints private JSON. Read `coverage`, `counts`, `changes`, `issues` and `assertions`. Exit 0 covers aligned records and any declared counts. Exit 1 signals a conflicting count on aligned records. Exit 2 leaves the comparison incomplete or unknown. Report partial counts with that limitation and never treat missing values as negative.
+
 ## Shortcuts
 
 ```sh

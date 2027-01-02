@@ -1,0 +1,8 @@
+Field note 07. Two shifts at one depot.
+Each shift had 50 scheduled deliveries.
+Morning. 12 of 50 deliveries were late.
+Evening. 10 of 50 deliveries were late.
+Evening minus morning was -4 percentage points.
+The comparison covers Tuesday only.
+The evening route was shorter.
+The shifts were not randomized.

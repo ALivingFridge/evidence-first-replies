@@ -1,0 +1,24 @@
+.reconciliation pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--source);padding:1em;font:13px/1.6 var(--mono);max-height:32rem;overflow:auto}
+.reconciliation .audit-head{margin-bottom:13px}
+.reconciliation .audit-delta{margin-bottom:0}
+.reconciliation .pairtable{margin:10px 0 15px}
+.reconciliation .checks-grid thead th:first-child{width:26%}
+.reconciliation .checks-grid thead th:nth-child(2){width:12%}
+.reconciliation .checks-grid thead th:nth-child(3),.reconciliation .checks-grid thead th:nth-child(4){width:15%}
+.reconciliation .checks-grid th:last-child,.reconciliation .checks-grid td:last-child{width:32%}
+.reconciliation .checks-grid td:nth-child(n+2){font-family:var(--sans)}
+.reconciliation details summary{cursor:pointer}
+@media(max-width:740px){
+ .reconciliation .pairtable,.reconciliation .pairtable tbody{display:block}
+ .reconciliation .pairtable thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ .reconciliation .pairtable tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}
+ .reconciliation .pairtable tbody tr>td{display:grid;grid-template-columns:32% minmax(0,1fr);gap:12px;border:0;width:100%;padding:2px 0;font-size:13px}
+ .reconciliation .pairtable td:before{content:attr(data-field);font:12px/1.5 var(--sans);color:var(--muted)}
+ .reconciliation .checks-grid .pairtable tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;padding:10px 0}
+ .reconciliation .checks-grid .pairtable tbody tr>td{display:block;width:auto;grid-column:1/-1}
+ .reconciliation .checks-grid .pairtable tbody tr>td:first-child{font-weight:bold}
+ .reconciliation .checks-grid .pairtable tbody tr>td:nth-child(3){grid-column:1}
+ .reconciliation .checks-grid .pairtable tbody tr>td:nth-child(4){grid-column:2}
+ .reconciliation .checks-grid .pairtable td:before{margin-right:8px}
+}
+@media print{.reconciliation pre{max-height:none;overflow:visible}}

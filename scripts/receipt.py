@@ -5,9 +5,13 @@ import json
 import os
 
 if __package__:
+    from . import paired_view, result_view, reading_view
     from .messages import VERSION, status, MEMBER_LABELS, coverage_text, member_reason, probe_reason
     from .terminal import visible, chart_point, difference, probe_stats, probe_files
 else:
+    import paired_view
+    import result_view
+    import reading_view
     from messages import VERSION, status, MEMBER_LABELS, coverage_text, member_reason, probe_reason
     from terminal import visible, chart_point, difference, probe_stats, probe_files
 
@@ -345,16 +349,34 @@ class Receipt:
 
 
 def render(report, lang, redacted=False):
+    if report.get("kind") == "reading":
+        return reading_view.html(report, lang, redacted, h, VERSION)
     t = Receipt(lang)
     is_probe = "files" in report
-    body = t.structural(report, redacted) if is_probe else t.checked(report, redacted)
-    title = t.t("Verification report", "文件核验报告")
+    paired = report.get("kind") == "paired"
+    results = report.get("kind") in ("diff", "sql")
+    if results:
+        body = result_view.html(report, lang, redacted, h)
+    elif paired:
+        body = paired_view.html(report, lang, redacted, h)
+    else:
+        body = t.structural(report, redacted) if is_probe else t.checked(report, redacted)
+    title = t.t("Paired results", "配对实验核验报告") if paired else t.t("Verification report", "文件核验报告")
     mode = (t.t("Counts only", "仅汇总") if redacted else
             t.t("Sample report", "演示报告") if report.get("demo") else
             t.t("Private report", "本地报告"))
-    scope = (t.t("Findings apply to stored content. This inspection does not render a document.",
+    scope = (t.t("Only the supplied checks were verified. Other inputs may behave differently.",
+                 "结论只适用于本次输入和核验规则，其他输入仍可能产生不同结果。") if results else
+             t.t("Observed pairs only. No regrading or causal inference.",
+                 "仅核对已记录的配对结果，未重新评分或推断因果。") if paired else
+             t.t("Findings apply to stored content. This inspection does not render a document.",
                  "检查范围为已存储的内容，不包括版式渲染。") if is_probe else h(report["scope"]))
     css = Path(__file__).with_name("receipt.css").read_text(encoding="utf-8")
+    if paired or results:
+        css += "\n" + Path(__file__).with_name("paired.css").read_text(encoding="utf-8")
+    if results:
+        title = t.t("SQL checks", "SQL 核验") if report["kind"] == "sql" else t.t("Table differences", "表格差异")
+        css += "\n" + Path(__file__).with_name("results.css").read_text(encoding="utf-8")
     locale = "zh-CN" if lang == "zh" else "en"
     return f'''<!doctype html>
 <html lang="{locale}"><head><meta charset="utf-8">
